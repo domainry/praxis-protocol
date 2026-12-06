@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DeviceApiSchema",
+  "type": "object",
+  "properties": {
+    "trustedApprovalRequest": {
+      "$ref": "#/$defs/TrustedApprovalRequest"
+    }
+  },
+  "required": [
+    "trustedApprovalRequest"
+  ],
+  "$defs": {
+    "ApprovalDecision": {
+      "type": "string",
+      "enum": [
+        "approve",
+        "deny"
+      ]
+    },
+    "ApprovalId": {
+      "description": "Identity of a multi-device approval request.",
+      "type": "string"
+    },
+    "DeviceAuthentication": {
+      "type": "object",
+      "properties": {
+        "issuedAt": {
+          "$ref": "#/$defs/UnixMillis"
+        },
+        "signature": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "issuedAt",
+        "signature"
+      ]
+    },
+    "DeviceId": {
+      "description": "Identity of a user device.",
+      "type": "string"
+    },
+    "ResolveApprovalCommand": {
+      "description": "Optimistic version makes the first valid device response the only accepted response.",
+      "type": "object",
+      "properties": {
+        "approvalId": {
+          "$ref": "#/$defs/ApprovalId"
+        },
+        "decision": {
+          "$ref": "#/$defs/ApprovalDecision"
+        },
+        "deviceId": {
+          "$ref": "#/$defs/DeviceId"
+        },
+        "expectedVersion": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "respondedAt": {
+          "$ref": "#/$defs/UnixMillis"
+        }
+      },
+      "required": [
+        "approvalId",
+        "expectedVersion",
+        "deviceId",
+        "decision",
+        "respondedAt"
+      ]
+    },
+    "TrustedApprovalRequest": {
+      "type": "object",
+      "properties": {
+        "authentication": {
+          "$ref": "#/$defs/DeviceAuthentication"
+        },
+        "command": {
+          "$ref": "#/$defs/ResolveApprovalCommand"
+        },
+        "workspaceId": {
+          "$ref": "#/$defs/WorkspaceId"
+        }
+      },
+      "required": [
+        "workspaceId",
+        "command",
+        "authentication"
+      ]
+    },
+    "UnixMillis": {
+      "description": "Milliseconds since the Unix epoch.",
+      "type": "integer",
+      "format": "int64"
+    },
+    "WorkspaceId": {
+      "description": "Stable identity of a logical development computer.",
+      "type": "string"
+    }
+  }
+}

@@ -1,0 +1,276 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "NodeDirectoryApiSchema",
+  "type": "object",
+  "properties": {
+    "list": {
+      "$ref": "#/$defs/NodeList"
+    }
+  },
+  "required": [
+    "list"
+  ],
+  "$defs": {
+    "CpuArchitecture": {
+      "type": "string",
+      "enum": [
+        "aarch64",
+        "x86_64"
+      ]
+    },
+    "NodeCapabilities": {
+      "type": "object",
+      "properties": {
+        "architecture": {
+          "$ref": "#/$defs/CpuArchitecture"
+        },
+        "labels": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "maxActiveRuntimes": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "operatingSystem": {
+          "$ref": "#/$defs/OperatingSystem"
+        },
+        "resources": {
+          "$ref": "#/$defs/NodeResources"
+        },
+        "runtimeDrivers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RuntimeDriverKind"
+          }
+        },
+        "supportsDirectConnection": {
+          "type": "boolean"
+        },
+        "supportsEncryptedRelay": {
+          "type": "boolean"
+        },
+        "supportsMigrationSource": {
+          "type": "boolean"
+        },
+        "supportsMigrationTarget": {
+          "type": "boolean"
+        },
+        "supportsPersistentVolumes": {
+          "type": "boolean"
+        },
+        "supportsSnapshots": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "operatingSystem",
+        "architecture",
+        "runtimeDrivers",
+        "resources",
+        "maxActiveRuntimes",
+        "supportsPersistentVolumes",
+        "supportsSnapshots",
+        "supportsMigrationSource",
+        "supportsMigrationTarget",
+        "supportsDirectConnection",
+        "supportsEncryptedRelay",
+        "labels"
+      ]
+    },
+    "NodeId": {
+      "description": "Stable identity of a node daemon installation.",
+      "type": "string"
+    },
+    "NodeList": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NodeSummary"
+          }
+        }
+      },
+      "required": [
+        "items"
+      ]
+    },
+    "NodePlacement": {
+      "description": "Deployment-specific placement data without changing the common capability model.",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "local"
+            },
+            "requiresUserSession": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "kind",
+            "requiresUserSession"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "availabilityZone": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "kind": {
+              "type": "string",
+              "const": "cloud"
+            },
+            "provider": {
+              "type": "string"
+            },
+            "region": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "provider",
+            "region"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "airGapped": {
+              "type": "boolean"
+            },
+            "kind": {
+              "type": "string",
+              "const": "enterprise"
+            },
+            "networkZone": {
+              "type": "string"
+            },
+            "siteId": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "siteId",
+            "networkZone",
+            "airGapped"
+          ]
+        }
+      ]
+    },
+    "NodeResources": {
+      "type": "object",
+      "properties": {
+        "cpuAvailableMillis": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "cpuTotalMillis": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "diskAvailableBytes": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "diskTotalBytes": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "memoryAvailableBytes": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "memoryTotalBytes": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "cpuTotalMillis",
+        "cpuAvailableMillis",
+        "memoryTotalBytes",
+        "memoryAvailableBytes",
+        "diskTotalBytes",
+        "diskAvailableBytes"
+      ]
+    },
+    "NodeStatus": {
+      "type": "string",
+      "enum": [
+        "online",
+        "busy",
+        "sleeping",
+        "offline"
+      ]
+    },
+    "NodeSummary": {
+      "type": "object",
+      "properties": {
+        "capabilities": {
+          "$ref": "#/$defs/NodeCapabilities"
+        },
+        "displayName": {
+          "type": "string"
+        },
+        "lastSeenAt": {
+          "$ref": "#/$defs/UnixMillis"
+        },
+        "nodeId": {
+          "$ref": "#/$defs/NodeId"
+        },
+        "placement": {
+          "$ref": "#/$defs/NodePlacement"
+        },
+        "status": {
+          "$ref": "#/$defs/NodeStatus"
+        }
+      },
+      "required": [
+        "nodeId",
+        "displayName",
+        "placement",
+        "status",
+        "capabilities",
+        "lastSeenAt"
+      ]
+    },
+    "OperatingSystem": {
+      "type": "string",
+      "enum": [
+        "macos",
+        "linux",
+        "windows"
+      ]
+    },
+    "RuntimeDriverKind": {
+      "type": "string",
+      "enum": [
+        "docker"
+      ]
+    },
+    "UnixMillis": {
+      "description": "Milliseconds since the Unix epoch.",
+      "type": "integer",
+      "format": "int64"
+    }
+  }
+}

@@ -1,0 +1,230 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DeliveryEvidenceApiSchema",
+  "type": "object",
+  "properties": {
+    "request": {
+      "$ref": "#/$defs/DeliveryEvidenceRequest"
+    },
+    "response": {
+      "$ref": "#/$defs/DeliveryEvidence"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "request",
+    "response"
+  ],
+  "$defs": {
+    "DeliveryEvidence": {
+      "type": "object",
+      "properties": {
+        "contractVersion": {
+          "type": "string"
+        },
+        "deployment": {
+          "$ref": "#/$defs/DeliveryEvidenceCheck"
+        },
+        "observedAt": {
+          "$ref": "#/$defs/UnixMillis"
+        },
+        "pullRequest": {
+          "$ref": "#/$defs/DeliveryEvidencePullRequestStatus"
+        },
+        "release": {
+          "$ref": "#/$defs/DeliveryEvidenceCheck"
+        },
+        "repository": {
+          "$ref": "#/$defs/DeliveryEvidenceRepository"
+        },
+        "runId": {
+          "$ref": "#/$defs/RunId"
+        },
+        "runStatus": {
+          "$ref": "#/$defs/DeliveryEvidenceRunStatus"
+        },
+        "sessionId": {
+          "$ref": "#/$defs/SessionId"
+        },
+        "tests": {
+          "$ref": "#/$defs/DeliveryEvidenceCheck"
+        },
+        "workspaceId": {
+          "$ref": "#/$defs/WorkspaceId"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "contractVersion",
+        "workspaceId",
+        "sessionId",
+        "runId",
+        "runStatus",
+        "observedAt",
+        "repository",
+        "pullRequest",
+        "tests",
+        "deployment",
+        "release"
+      ]
+    },
+    "DeliveryEvidenceCheck": {
+      "type": "object",
+      "properties": {
+        "verificationStatus": {
+          "$ref": "#/$defs/DeliveryEvidenceVerificationStatus"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "verificationStatus"
+      ]
+    },
+    "DeliveryEvidencePullRequest": {
+      "type": "object",
+      "properties": {
+        "baseRefName": {
+          "type": "string"
+        },
+        "headRefName": {
+          "type": "string"
+        },
+        "isDraft": {
+          "type": "boolean"
+        },
+        "number": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "state": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "number",
+        "title",
+        "state",
+        "url",
+        "isDraft",
+        "headRefName",
+        "baseRefName"
+      ]
+    },
+    "DeliveryEvidencePullRequestStatus": {
+      "type": "object",
+      "properties": {
+        "provider": {
+          "type": "string"
+        },
+        "pullRequest": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DeliveryEvidencePullRequest"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "verificationStatus": {
+          "$ref": "#/$defs/DeliveryEvidenceVerificationStatus"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "verificationStatus",
+        "provider"
+      ]
+    },
+    "DeliveryEvidenceRepository": {
+      "type": "object",
+      "properties": {
+        "branch": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "clean": {
+          "type": "boolean"
+        },
+        "head": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "observedChangeCount": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "clean",
+        "observedChangeCount"
+      ]
+    },
+    "DeliveryEvidenceRequest": {
+      "type": "object",
+      "properties": {
+        "expectedRunId": {
+          "$ref": "#/$defs/RunId"
+        },
+        "sessionId": {
+          "$ref": "#/$defs/SessionId"
+        },
+        "workspaceId": {
+          "$ref": "#/$defs/WorkspaceId"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "workspaceId",
+        "sessionId",
+        "expectedRunId"
+      ]
+    },
+    "DeliveryEvidenceRunStatus": {
+      "type": "string",
+      "enum": [
+        "completed",
+        "failed",
+        "cancelled"
+      ]
+    },
+    "DeliveryEvidenceVerificationStatus": {
+      "type": "string",
+      "enum": [
+        "verified",
+        "not_verified"
+      ]
+    },
+    "RunId": {
+      "description": "Identity of a durable Agent execution.",
+      "type": "string"
+    },
+    "SessionId": {
+      "description": "Identity of an Agent conversation inside a Workspace.",
+      "type": "string"
+    },
+    "UnixMillis": {
+      "description": "Milliseconds since the Unix epoch.",
+      "type": "integer",
+      "format": "int64"
+    },
+    "WorkspaceId": {
+      "description": "Stable identity of a logical development computer.",
+      "type": "string"
+    }
+  }
+}
