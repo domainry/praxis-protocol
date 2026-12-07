@@ -69,6 +69,7 @@ pub struct Workspace {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
 #[serde(tag = "command", content = "params", rename_all = "snake_case")]
+#[allow(clippy::large_enum_variant)]
 pub enum WorkspaceCommand {
     Create(CreateWorkspaceCommand),
     Start(WorkspaceIdentityCommand),
@@ -125,6 +126,7 @@ pub struct ListWorkspacesRequest {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
 #[serde(tag = "result", content = "data", rename_all = "snake_case")]
+#[allow(clippy::large_enum_variant)]
 pub enum WorkspaceCommandResult {
     Accepted(WorkspaceCommandAccepted),
     Workspace(Workspace),

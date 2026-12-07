@@ -1,4 +1,4 @@
-use crate::{DeviceId, ResolveApprovalCommand, UnixMillis, WorkspaceId};
+use crate::{ResolveApprovalCommand, UnixMillis, WorkspaceId};
 use serde::{Deserialize, Serialize};
 
 const TRUSTED_APPROVAL_CONTEXT: &str = "domainry-trusted-approval-v1";

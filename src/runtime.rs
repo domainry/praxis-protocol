@@ -4,7 +4,7 @@ use serde_json::Value;
 use std::collections::BTreeMap;
 use std::fmt;
 
-pub const RUNTIME_BOOTSTRAP_VERSION: u16 = 9;
+pub const RUNTIME_BOOTSTRAP_VERSION: u16 = 10;
 pub const RUNTIME_CONVERSATION_CONTEXT_VERSION: &str = "domainry-runtime-conversation-v1";
 pub const RUNTIME_CONVERSATION_CONTEXT_AUDIENCE: &str = "domainry-code-runtime";
 
@@ -54,7 +54,7 @@ pub struct RuntimeModelRoute {
     #[cfg_attr(feature = "codegen", schemars(default))]
     #[cfg_attr(feature = "codegen", ts(type = "{ [key: string]: any }"))]
     pub params: BTreeMap<String, Value>,
-    pub credential_secret_id: String,
+    pub credential_secret_id: Option<String>,
     pub input_micros_per_million: i64,
     pub output_micros_per_million: i64,
     pub max_output_tokens: i64,
@@ -75,6 +75,53 @@ pub enum CodingAgentMode {
 pub struct RuntimeCodingAgentRoute {
     pub provider: String,
     pub mode: CodingAgentMode,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
+#[serde(rename_all = "snake_case")]
+pub enum CodingAgentAuthenticationState {
+    Idle,
+    Authenticating,
+    AwaitingUser,
+    Authenticated,
+    Failed,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct CodingAgentAuthenticationChallenge {
+    pub challenge_id: String,
+    pub url: String,
+    pub message: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct CodingAgentAuthentication {
+    pub provider: String,
+    pub method: String,
+    pub state: CodingAgentAuthenticationState,
+    pub challenge: Option<CodingAgentAuthenticationChallenge>,
+    pub error: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
+#[serde(rename_all = "snake_case")]
+pub enum CodingAgentAuthenticationDecision {
+    Accept,
+    Cancel,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ResolveCodingAgentAuthenticationRequest {
+    pub challenge_id: String,
+    pub decision: CodingAgentAuthenticationDecision,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -370,6 +417,7 @@ pub struct WorkspaceConnection {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
 #[serde(tag = "command", content = "params", rename_all = "snake_case")]
+#[allow(clippy::large_enum_variant)]
 pub enum RuntimeLifecycleCommand {
     Create(CreateRuntimeCommand),
     Start(StartRuntimeCommand),
@@ -438,4 +486,6 @@ pub struct RuntimeCommandResult {
 pub struct RuntimeApiSchema {
     pub command: RuntimeLifecycleCommand,
     pub response: RuntimeCommandResult,
+    pub coding_agent_authentication: CodingAgentAuthentication,
+    pub resolve_coding_agent_authentication: ResolveCodingAgentAuthenticationRequest,
 }

@@ -1,6 +1,6 @@
 {
   "name": "domainry-code-protocol-workspace",
-  "version": "2.7.0",
+  "version": "2.8.0",
   "private": true,
   "scripts": {
     "generate": "cargo run --features codegen --bin generate",

@@ -34,7 +34,7 @@ pub use workspace_io::*;
 
 pub const PROTOCOL_VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const PROTOCOL_MAJOR: u16 = 2;
-pub const PROTOCOL_MINOR: u16 = 7;
+pub const PROTOCOL_MINOR: u16 = 8;
 pub const PROTOCOL_PATCH: u16 = 0;
 pub const RUNTIME_WORKSPACE_PATH: &str = "/workspace";
 pub const RUNTIME_SERVICE_PORT: u16 = 3000;
