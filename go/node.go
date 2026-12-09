@@ -195,3 +195,16 @@ type NodeHeartbeatResponse struct {
 	AcknowledgedAt       UnixMillis    `json:"acknowledgedAt"`
 	Commands             []NodeCommand `json:"commands"`
 }
+
+type NodeSummary struct {
+	NodeID       NodeID           `json:"nodeId"`
+	DisplayName  string           `json:"displayName"`
+	Placement    NodePlacement    `json:"placement"`
+	Status       NodeStatus       `json:"status"`
+	Capabilities NodeCapabilities `json:"capabilities"`
+	LastSeenAt   UnixMillis       `json:"lastSeenAt"`
+}
+
+type NodeList struct {
+	Items []NodeSummary `json:"items"`
+}
