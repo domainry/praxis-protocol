@@ -148,20 +148,45 @@ func NewRuntimeNodeCommand(value RuntimeLifecycleCommand) NodeCommand {
 	return NodeCommand{command: "runtime", params: value}
 }
 
+func NewConnectRelayNodeCommand(value ConnectRelayCommand) NodeCommand {
+	return NodeCommand{command: "connect_relay", params: value}
+}
+
+func NewDisconnectRelayNodeCommand(value DisconnectRelayCommand) NodeCommand {
+	return NodeCommand{command: "disconnect_relay", params: value}
+}
+
 func (value NodeCommand) MarshalJSON() ([]byte, error) {
 	return marshalTagged(value.command, value.params)
 }
 
 func (value *NodeCommand) UnmarshalJSON(data []byte) error {
 	command, raw, err := decodeTagged(data)
-	if err != nil || command != "runtime" {
+	if err != nil {
 		return ErrInvalidWireValue
 	}
-	var runtime RuntimeLifecycleCommand
-	if err := DecodeStrict(raw, &runtime); err != nil {
-		return err
+	switch command {
+	case "runtime":
+		var runtime RuntimeLifecycleCommand
+		if err := DecodeStrict(raw, &runtime); err != nil {
+			return err
+		}
+		value.command, value.params = command, runtime
+	case "connect_relay":
+		var relay ConnectRelayCommand
+		if err := DecodeStrict(raw, &relay); err != nil {
+			return err
+		}
+		value.command, value.params = command, relay
+	case "disconnect_relay":
+		var relay DisconnectRelayCommand
+		if err := DecodeStrict(raw, &relay); err != nil {
+			return err
+		}
+		value.command, value.params = command, relay
+	default:
+		return ErrInvalidWireValue
 	}
-	value.command, value.params = command, runtime
 	return nil
 }
 
