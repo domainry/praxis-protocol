@@ -1,0 +1,215 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SnapshotManagementApiSchema",
+  "type": "object",
+  "properties": {
+    "createSnapshotRequest": {
+      "$ref": "#/$defs/CreateRuntimeSnapshotRequest"
+    },
+    "deleteSnapshotRequest": {
+      "$ref": "#/$defs/DeleteRuntimeSnapshotRequest"
+    },
+    "snapshotCommandAccepted": {
+      "$ref": "#/$defs/SnapshotCommandAccepted"
+    },
+    "snapshotList": {
+      "$ref": "#/$defs/SnapshotList"
+    }
+  },
+  "required": [
+    "createSnapshotRequest",
+    "deleteSnapshotRequest",
+    "snapshotCommandAccepted",
+    "snapshotList"
+  ],
+  "$defs": {
+    "CommandId": {
+      "description": "Idempotency identity of a lifecycle command.",
+      "type": "string"
+    },
+    "CreateRuntimeSnapshotRequest": {
+      "type": "object",
+      "properties": {
+        "commandId": {
+          "$ref": "#/$defs/CommandId"
+        },
+        "runtimeId": {
+          "$ref": "#/$defs/RuntimeId"
+        },
+        "snapshotId": {
+          "$ref": "#/$defs/SnapshotId"
+        }
+      },
+      "required": [
+        "commandId",
+        "runtimeId",
+        "snapshotId"
+      ]
+    },
+    "DeleteRuntimeSnapshotRequest": {
+      "type": "object",
+      "properties": {
+        "commandId": {
+          "$ref": "#/$defs/CommandId"
+        },
+        "runtimeId": {
+          "$ref": "#/$defs/RuntimeId"
+        },
+        "snapshotId": {
+          "$ref": "#/$defs/SnapshotId"
+        }
+      },
+      "required": [
+        "commandId",
+        "runtimeId",
+        "snapshotId"
+      ]
+    },
+    "NodeId": {
+      "description": "Stable identity of a node daemon installation.",
+      "type": "string"
+    },
+    "RuntimeId": {
+      "description": "Identity of one disposable user Runtime instance.",
+      "type": "string"
+    },
+    "RuntimeOwnerKey": {
+      "description": "Opaque stable identity of one tenant/user/execution-profile Runtime owner.",
+      "type": "string"
+    },
+    "SafeCheckpoint": {
+      "type": "object",
+      "properties": {
+        "checkpointId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "$ref": "#/$defs/UnixMillis"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "checkpointId",
+        "createdAt"
+      ]
+    },
+    "Snapshot": {
+      "type": "object",
+      "properties": {
+        "artifactUploadId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "checkpoint": {
+          "$ref": "#/$defs/SafeCheckpoint"
+        },
+        "contentDigest": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "createdAt": {
+          "$ref": "#/$defs/UnixMillis"
+        },
+        "fencingToken": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "runtimeId": {
+          "$ref": "#/$defs/RuntimeId"
+        },
+        "runtimeOwnerKey": {
+          "$ref": "#/$defs/RuntimeOwnerKey"
+        },
+        "sizeBytes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "minimum": 0
+        },
+        "snapshotId": {
+          "$ref": "#/$defs/SnapshotId"
+        },
+        "sourceNodeId": {
+          "$ref": "#/$defs/NodeId"
+        },
+        "status": {
+          "$ref": "#/$defs/SnapshotStatus"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "snapshotId",
+        "runtimeOwnerKey",
+        "runtimeId",
+        "sourceNodeId",
+        "fencingToken",
+        "checkpoint",
+        "status",
+        "createdAt"
+      ]
+    },
+    "SnapshotCommandAccepted": {
+      "type": "object",
+      "properties": {
+        "commandId": {
+          "$ref": "#/$defs/CommandId"
+        },
+        "observedStatus": {
+          "$ref": "#/$defs/SnapshotStatus"
+        },
+        "runtimeId": {
+          "$ref": "#/$defs/RuntimeId"
+        },
+        "snapshotId": {
+          "$ref": "#/$defs/SnapshotId"
+        }
+      },
+      "required": [
+        "commandId",
+        "runtimeId",
+        "snapshotId",
+        "observedStatus"
+      ]
+    },
+    "SnapshotId": {
+      "description": "Identity of an immutable Runtime owner volume snapshot.",
+      "type": "string"
+    },
+    "SnapshotList": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Snapshot"
+          }
+        }
+      },
+      "required": [
+        "items"
+      ]
+    },
+    "SnapshotStatus": {
+      "type": "string",
+      "enum": [
+        "creating",
+        "ready",
+        "failed",
+        "deleting",
+        "deleted"
+      ]
+    },
+    "UnixMillis": {
+      "description": "Milliseconds since the Unix epoch.",
+      "type": "integer",
+      "format": "int64"
+    }
+  }
+}

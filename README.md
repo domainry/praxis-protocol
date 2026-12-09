@@ -2,7 +2,7 @@
 
 `praxis-protocol` 是 Praxis Coding 跨进程协议的单一事实源。仓库只提供版本化 Rust 类型、JSON Schema、TypeScript 类型、Go Control/Node/Runtime Workspace 消费包和协议检查工具，不实现调度、容器、数据库、认证或 Agent 业务。
 
-## v8 运行模型
+## v9 运行模型
 
 - `RuntimeOwnerKey` 是 Control 为 `tenant + user + execution_profile` 派生的不透明稳定键。Node 只按这个键隔离 Volume、Network、Lease 和 Snapshot，不接收或解释 Tenant/User 明文。
 - 一个 Owner 同一时刻只有一个可写 User Runtime；`RuntimeId` 表示可销毁的物理实例，`RuntimeLease` 使用 fencing token 防止旧 Node 或旧实例继续写入。
@@ -11,7 +11,7 @@
 - Runtime Ready 后，Control 通过强类型 `RuntimeWorkspaceCommand::Ensure` 写入某个 Workspace 的非敏感、版本化策略。不同 Workspace 可以使用不同 Coding Agent、Model Route、Repository Broker Route 和目录配额；请求不能指定宿主机路径。Repository Route 只包含 Broker Origin、Repository Binding ID/Revision、Checkout Revision 和访问模式，不包含上游 URL、用户名、密码、Secret Reference 或 Provider Token。
 - `RuntimeWorkspacePolicy` 使用互斥的 External Agent 与 Native Model 合同。External Agent 不依赖 Gateway、Model Connection 或 Secret；Native Model 只携带 Gateway Origin、Route Key/Revision、Invocation Protocol 和非敏感能力，不携带 Upstream、Provider Model、Credential、Pricing、Usage Token 或任意参数字典。模型 Provider Token 只能由 Runtime 外的可信 Gateway 使用；私有 Git 必须走独立 Git Broker 的短期仓库能力。
 - `RuntimeProfile` 由 Control 配置 Runtime CPU、Memory、Owner Volume、PID 和 Idle Timeout。Environment/Workspace 只引用 `execution_profile`，不能自带 Docker 参数、Image、HostPath 或 Docker Socket。
-- Snapshot 和 Migration 作用于整个 Runtime Owner Volume，并绑定 `RuntimeOwnerKey + RuntimeId + SafeCheckpoint`；Workspace 删除只删除自己的目录，不能顺带删除其他 Workspace 或 User Runtime。
+- Snapshot 和 Migration 作用于整个 Runtime Owner Volume，并绑定 `RuntimeOwnerKey + RuntimeId + Fencing + SafeCheckpoint`；Workspace 删除只删除自己的目录，不能顺带删除其他 Workspace 或 User Runtime。Snapshot 上传只能使用单 Node、单 Runtime、单 Snapshot、单用途、短 TTL、单次消费的 Artifact Upload Capability；Node 不接收 Bucket、云账号、对象存储凭据或可复用上传地址。
 - `SafeCheckpoint` 是 Runtime 在所有 Workspace 都没有活跃 Run、状态已持久化后生成的不透明检查点。Node 不解释 Agent Event Sequence，也不保存 Prompt、代码或工具结果。
 - `WorkspaceActivity` 必须返回 Runtime 持久化的 `lastActivityAt`。Control 只能在 `activeRuns == 0` 且该时间超过配置的 `idleTimeout` 后关停 Runtime，不能用 Control 数据库更新时间或查询时间猜测用户活动。
 - Relay 使用 Identity 签发的互斥 Connection Ticket；Node Tunnel 与 Client Proxy 绑定 Tenant、User、Node、Runtime、Route、Authorization Revision、Purpose 和短 TTL。协议没有 Node 级共享 Relay HMAC。
@@ -32,9 +32,9 @@
 Rust 类型是协议源文件：
 
 - `src/*.rs`：公共 Wire Types。
-- `schemas/v8/*.schema.json`：当前 v8 Rust 类型生成的 JSON Schema。
+- `schemas/v9/*.schema.json`：当前 v9 Rust 类型生成的 JSON Schema。
 - `packages/typescript/src/generated.ts`：同源生成的 TypeScript 类型。
-- `go`：独立发布为 `github.com/domainry/praxis-protocol/go/v8` 的 Go Module；版本常量和 Runtime 路径由同一生成入口写入，安全敏感 tagged union 使用私有载荷与严格 JSON 解码，调用方不能构造任意命令字段。
+- `go`：独立发布为 `github.com/domainry/praxis-protocol/go/v9` 的 Go Module；版本常量和 Runtime 路径由同一生成入口写入，安全敏感 tagged union 使用私有载荷与严格 JSON 解码，调用方不能构造任意命令字段。
 
 生成并检查：
 
@@ -46,4 +46,4 @@ cargo clippy --all-targets --all-features -- -D warnings
 cd go && go test ./...
 ```
 
-v8 为 Runtime Activity 增加必填、可持久化验证的最后活动时间，用于安全的空闲关停。系统尚未上线，因此不做 v7/v8 双读、兼容或迁移；消费者必须通过包依赖整体切换，不得使用 path dependency、`replace`、vendor 或复制协议源码假接线。
+v9 在 v8 Runtime Activity 合同上增加单对象 Artifact Upload Capability 与带 Fencing 的 Snapshot Receipt。系统尚未上线，因此不做 v8/v9 双读、兼容或迁移；消费者必须通过包依赖整体切换，不得使用 path dependency、`replace`、vendor 或复制协议源码假接线。

@@ -1,0 +1,734 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "EnvironmentApiSchema",
+  "type": "object",
+  "properties": {
+    "createEnvironment": {
+      "$ref": "#/$defs/CreateEnvironmentRequest"
+    },
+    "createEnvironmentBlueprint": {
+      "$ref": "#/$defs/CreateEnvironmentBlueprintRequest"
+    },
+    "createGitProviderConnection": {
+      "$ref": "#/$defs/CreateGitProviderConnectionRequest"
+    },
+    "createRepositoryBinding": {
+      "$ref": "#/$defs/CreateRepositoryBindingRequest"
+    },
+    "environment": {
+      "$ref": "#/$defs/Environment"
+    },
+    "environmentBlueprint": {
+      "$ref": "#/$defs/EnvironmentBlueprint"
+    },
+    "gitProviderConnection": {
+      "$ref": "#/$defs/GitProviderConnection"
+    },
+    "repositoryBinding": {
+      "$ref": "#/$defs/RepositoryBinding"
+    },
+    "sessionIndex": {
+      "$ref": "#/$defs/SessionIndex"
+    },
+    "upsertSessionIndex": {
+      "$ref": "#/$defs/UpsertSessionIndexRequest"
+    }
+  },
+  "required": [
+    "createGitProviderConnection",
+    "gitProviderConnection",
+    "createRepositoryBinding",
+    "repositoryBinding",
+    "createEnvironmentBlueprint",
+    "environmentBlueprint",
+    "createEnvironment",
+    "environment",
+    "upsertSessionIndex",
+    "sessionIndex"
+  ],
+  "$defs": {
+    "CodingAgentMode": {
+      "type": "string",
+      "enum": [
+        "auto",
+        "approve",
+        "smart_approve"
+      ]
+    },
+    "CreateEnvironmentBlueprintRequest": {
+      "type": "object",
+      "properties": {
+        "codingAgentMode": {
+          "$ref": "#/$defs/CodingAgentMode"
+        },
+        "codingAgentProvider": {
+          "type": "string"
+        },
+        "displayName": {
+          "type": "string"
+        },
+        "environmentBlueprintId": {
+          "$ref": "#/$defs/EnvironmentBlueprintId"
+        },
+        "executionProfile": {
+          "type": "string"
+        },
+        "networkPolicy": {
+          "$ref": "#/$defs/EnvironmentNetworkPolicy"
+        },
+        "persistencePolicy": {
+          "$ref": "#/$defs/EnvironmentPersistencePolicy"
+        },
+        "repositoryBindingId": {
+          "$ref": "#/$defs/RepositoryBindingId"
+        },
+        "requestedModelId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "toolIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "version": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "workspaceDiskBytes": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "environmentBlueprintId",
+        "version",
+        "displayName",
+        "repositoryBindingId",
+        "executionProfile",
+        "workspaceDiskBytes",
+        "codingAgentProvider",
+        "codingAgentMode",
+        "toolIds",
+        "networkPolicy",
+        "persistencePolicy"
+      ]
+    },
+    "CreateEnvironmentRequest": {
+      "type": "object",
+      "properties": {
+        "blueprintVersion": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "budgetId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "displayName": {
+          "type": "string"
+        },
+        "environmentBlueprintId": {
+          "$ref": "#/$defs/EnvironmentBlueprintId"
+        },
+        "environmentId": {
+          "$ref": "#/$defs/EnvironmentId"
+        },
+        "preferredNodeId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NodeId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "environmentId",
+        "displayName",
+        "environmentBlueprintId",
+        "blueprintVersion"
+      ]
+    },
+    "CreateGitProviderConnectionRequest": {
+      "type": "object",
+      "properties": {
+        "credentialSecretId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "displayName": {
+          "type": "string"
+        },
+        "endpoint": {
+          "type": "string"
+        },
+        "gitProviderConnectionId": {
+          "$ref": "#/$defs/GitProviderConnectionId"
+        },
+        "provider": {
+          "$ref": "#/$defs/GitProviderKind"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "gitProviderConnectionId",
+        "displayName",
+        "provider",
+        "endpoint"
+      ]
+    },
+    "CreateRepositoryBindingRequest": {
+      "type": "object",
+      "properties": {
+        "cloneUrl": {
+          "type": "string"
+        },
+        "defaultBranch": {
+          "type": "string"
+        },
+        "displayName": {
+          "type": "string"
+        },
+        "gitProviderConnectionId": {
+          "$ref": "#/$defs/GitProviderConnectionId"
+        },
+        "repositoryBindingId": {
+          "$ref": "#/$defs/RepositoryBindingId"
+        },
+        "repositoryPath": {
+          "type": "string"
+        },
+        "workspacePolicy": {
+          "$ref": "#/$defs/RepositoryWorkspacePolicy"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "repositoryBindingId",
+        "displayName",
+        "gitProviderConnectionId",
+        "repositoryPath",
+        "cloneUrl",
+        "defaultBranch",
+        "workspacePolicy"
+      ]
+    },
+    "Environment": {
+      "type": "object",
+      "properties": {
+        "activeRuntimeId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RuntimeId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "assignedNodeId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NodeId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "blueprintVersion": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "budgetId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "createdAt": {
+          "$ref": "#/$defs/UnixMillis"
+        },
+        "displayName": {
+          "type": "string"
+        },
+        "environmentBlueprintId": {
+          "$ref": "#/$defs/EnvironmentBlueprintId"
+        },
+        "environmentId": {
+          "$ref": "#/$defs/EnvironmentId"
+        },
+        "organizationId": {
+          "type": "string"
+        },
+        "ownerUserId": {
+          "type": "string"
+        },
+        "repositoryBindingId": {
+          "$ref": "#/$defs/RepositoryBindingId"
+        },
+        "runtimeOwnerKey": {
+          "$ref": "#/$defs/RuntimeOwnerKey"
+        },
+        "tenantId": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "$ref": "#/$defs/UnixMillis"
+        },
+        "workspaceId": {
+          "$ref": "#/$defs/WorkspaceId"
+        },
+        "workspaceStatus": {
+          "$ref": "#/$defs/WorkspaceStatus"
+        }
+      },
+      "required": [
+        "environmentId",
+        "tenantId",
+        "organizationId",
+        "ownerUserId",
+        "displayName",
+        "repositoryBindingId",
+        "environmentBlueprintId",
+        "blueprintVersion",
+        "workspaceId",
+        "runtimeOwnerKey",
+        "workspaceStatus",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "EnvironmentBlueprint": {
+      "type": "object",
+      "properties": {
+        "codingAgentMode": {
+          "$ref": "#/$defs/CodingAgentMode"
+        },
+        "codingAgentProvider": {
+          "type": "string"
+        },
+        "createdAt": {
+          "$ref": "#/$defs/UnixMillis"
+        },
+        "createdByUserId": {
+          "type": "string"
+        },
+        "displayName": {
+          "type": "string"
+        },
+        "environmentBlueprintId": {
+          "$ref": "#/$defs/EnvironmentBlueprintId"
+        },
+        "executionProfile": {
+          "type": "string"
+        },
+        "networkPolicy": {
+          "$ref": "#/$defs/EnvironmentNetworkPolicy"
+        },
+        "organizationId": {
+          "type": "string"
+        },
+        "persistencePolicy": {
+          "$ref": "#/$defs/EnvironmentPersistencePolicy"
+        },
+        "repositoryBindingId": {
+          "$ref": "#/$defs/RepositoryBindingId"
+        },
+        "requestedModelId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "tenantId": {
+          "type": "string"
+        },
+        "toolIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "version": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "workspaceDiskBytes": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "environmentBlueprintId",
+        "version",
+        "tenantId",
+        "organizationId",
+        "displayName",
+        "repositoryBindingId",
+        "executionProfile",
+        "workspaceDiskBytes",
+        "codingAgentProvider",
+        "codingAgentMode",
+        "toolIds",
+        "networkPolicy",
+        "persistencePolicy",
+        "createdByUserId",
+        "createdAt"
+      ]
+    },
+    "EnvironmentBlueprintId": {
+      "description": "Stable identity of a versioned environment blueprint.",
+      "type": "string"
+    },
+    "EnvironmentId": {
+      "description": "Identity of an enterprise development environment.",
+      "type": "string"
+    },
+    "EnvironmentNetworkPolicy": {
+      "type": "string",
+      "enum": [
+        "runtime_default"
+      ]
+    },
+    "EnvironmentPersistencePolicy": {
+      "type": "string",
+      "enum": [
+        "persistent_workspace"
+      ]
+    },
+    "GitProviderConnection": {
+      "type": "object",
+      "properties": {
+        "createdAt": {
+          "$ref": "#/$defs/UnixMillis"
+        },
+        "credentialSecretId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "displayName": {
+          "type": "string"
+        },
+        "endpoint": {
+          "type": "string"
+        },
+        "gitProviderConnectionId": {
+          "$ref": "#/$defs/GitProviderConnectionId"
+        },
+        "organizationId": {
+          "type": "string"
+        },
+        "provider": {
+          "$ref": "#/$defs/GitProviderKind"
+        },
+        "status": {
+          "$ref": "#/$defs/GitProviderConnectionStatus"
+        },
+        "tenantId": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "$ref": "#/$defs/UnixMillis"
+        }
+      },
+      "required": [
+        "gitProviderConnectionId",
+        "tenantId",
+        "organizationId",
+        "displayName",
+        "provider",
+        "endpoint",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GitProviderConnectionId": {
+      "description": "Identity of a Control-owned Git provider connection.",
+      "type": "string"
+    },
+    "GitProviderConnectionStatus": {
+      "type": "string",
+      "enum": [
+        "active",
+        "disabled"
+      ]
+    },
+    "GitProviderKind": {
+      "type": "string",
+      "enum": [
+        "github",
+        "gitlab",
+        "gitea",
+        "generic"
+      ]
+    },
+    "NodeId": {
+      "description": "Stable identity of a node daemon installation.",
+      "type": "string"
+    },
+    "RepositoryBinding": {
+      "type": "object",
+      "properties": {
+        "cloneUrl": {
+          "type": "string"
+        },
+        "createdAt": {
+          "$ref": "#/$defs/UnixMillis"
+        },
+        "defaultBranch": {
+          "type": "string"
+        },
+        "displayName": {
+          "type": "string"
+        },
+        "gitProviderConnectionId": {
+          "$ref": "#/$defs/GitProviderConnectionId"
+        },
+        "organizationId": {
+          "type": "string"
+        },
+        "repositoryBindingId": {
+          "$ref": "#/$defs/RepositoryBindingId"
+        },
+        "repositoryPath": {
+          "type": "string"
+        },
+        "tenantId": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "$ref": "#/$defs/UnixMillis"
+        },
+        "workspacePolicy": {
+          "$ref": "#/$defs/RepositoryWorkspacePolicy"
+        }
+      },
+      "required": [
+        "repositoryBindingId",
+        "tenantId",
+        "organizationId",
+        "displayName",
+        "gitProviderConnectionId",
+        "repositoryPath",
+        "cloneUrl",
+        "defaultBranch",
+        "workspacePolicy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RepositoryBindingId": {
+      "description": "Identity of a Control-owned repository binding.",
+      "type": "string"
+    },
+    "RepositoryWorkspacePolicy": {
+      "type": "object",
+      "properties": {
+        "maxEnvironmentsPerUser": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "maxEnvironmentsPerUser"
+      ]
+    },
+    "RunId": {
+      "description": "Identity of a durable Agent execution.",
+      "type": "string"
+    },
+    "RuntimeId": {
+      "description": "Identity of one disposable user Runtime instance.",
+      "type": "string"
+    },
+    "RuntimeOwnerKey": {
+      "description": "Opaque stable identity of one tenant/user/execution-profile Runtime owner.",
+      "type": "string"
+    },
+    "SessionId": {
+      "description": "Identity of an Agent conversation inside a Workspace.",
+      "type": "string"
+    },
+    "SessionIndex": {
+      "type": "object",
+      "properties": {
+        "createdAt": {
+          "$ref": "#/$defs/UnixMillis"
+        },
+        "environmentId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EnvironmentId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "lastRunAt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/UnixMillis"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "lastRunId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RunId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "organizationId": {
+          "type": "string"
+        },
+        "ownerRole": {
+          "type": "string"
+        },
+        "ownerUserId": {
+          "type": "string"
+        },
+        "sessionId": {
+          "$ref": "#/$defs/SessionId"
+        },
+        "status": {
+          "$ref": "#/$defs/SessionIndexStatus"
+        },
+        "tenantId": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "$ref": "#/$defs/UnixMillis"
+        },
+        "usageReference": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "workspaceId": {
+          "$ref": "#/$defs/WorkspaceId"
+        }
+      },
+      "required": [
+        "sessionId",
+        "tenantId",
+        "organizationId",
+        "ownerUserId",
+        "ownerRole",
+        "workspaceId",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SessionIndexStatus": {
+      "type": "string",
+      "enum": [
+        "active",
+        "idle",
+        "closed",
+        "failed"
+      ]
+    },
+    "UnixMillis": {
+      "description": "Milliseconds since the Unix epoch.",
+      "type": "integer",
+      "format": "int64"
+    },
+    "UpsertSessionIndexRequest": {
+      "type": "object",
+      "properties": {
+        "lastRunAt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/UnixMillis"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "lastRunId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RunId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sessionId": {
+          "$ref": "#/$defs/SessionId"
+        },
+        "status": {
+          "$ref": "#/$defs/SessionIndexStatus"
+        },
+        "usageReference": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "workspaceId": {
+          "$ref": "#/$defs/WorkspaceId"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "sessionId",
+        "workspaceId",
+        "status"
+      ]
+    },
+    "WorkspaceId": {
+      "description": "Stable identity of a logical code workspace inside a user Runtime.",
+      "type": "string"
+    },
+    "WorkspaceStatus": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "starting",
+        "ready",
+        "stopping",
+        "stopped",
+        "sleeping",
+        "unavailable",
+        "failed",
+        "deleting"
+      ]
+    }
+  }
+}

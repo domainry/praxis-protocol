@@ -3,6 +3,7 @@ use crate::{
     UnixMillis,
 };
 use serde::{Deserialize, Serialize};
+use std::fmt;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
@@ -31,11 +32,60 @@ pub struct Snapshot {
     pub runtime_owner_key: RuntimeOwnerKey,
     pub runtime_id: RuntimeId,
     pub source_node_id: NodeId,
+    pub fencing_token: u64,
     pub checkpoint: SafeCheckpoint,
     pub status: SnapshotStatus,
+    pub artifact_upload_id: Option<String>,
     pub content_digest: Option<String>,
     pub size_bytes: Option<u64>,
     pub created_at: UnixMillis,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
+#[serde(rename_all = "snake_case")]
+pub enum ArtifactUploadPurpose {
+    RuntimeSnapshot,
+}
+
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ArtifactUploadCapability {
+    pub upload_id: String,
+    pub bearer_token: String,
+    pub purpose: ArtifactUploadPurpose,
+    pub runtime_id: RuntimeId,
+    pub snapshot_id: SnapshotId,
+    pub node_id: NodeId,
+    pub max_bytes: u64,
+    pub expires_at: UnixMillis,
+}
+
+impl fmt::Debug for ArtifactUploadCapability {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("ArtifactUploadCapability")
+            .field("upload_id", &self.upload_id)
+            .field("bearer_token", &"[redacted]")
+            .field("purpose", &self.purpose)
+            .field("runtime_id", &self.runtime_id)
+            .field("snapshot_id", &self.snapshot_id)
+            .field("node_id", &self.node_id)
+            .field("max_bytes", &self.max_bytes)
+            .field("expires_at", &self.expires_at)
+            .finish()
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ArtifactUploadReceipt {
+    pub upload_id: String,
+    pub content_digest: String,
+    pub size_bytes: u64,
+    pub completed_at: UnixMillis,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -55,6 +105,7 @@ pub struct CreateSnapshotCommand {
     pub snapshot_id: SnapshotId,
     pub lease: RuntimeLease,
     pub checkpoint: SafeCheckpoint,
+    pub upload: ArtifactUploadCapability,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -78,7 +129,7 @@ pub struct InspectSnapshotCommand {
 #[serde(rename_all = "camelCase")]
 pub struct CreateRuntimeSnapshotRequest {
     pub command_id: CommandId,
-    pub runtime_owner_key: RuntimeOwnerKey,
+    pub runtime_id: RuntimeId,
     pub snapshot_id: SnapshotId,
 }
 
@@ -87,7 +138,7 @@ pub struct CreateRuntimeSnapshotRequest {
 #[serde(rename_all = "camelCase")]
 pub struct DeleteRuntimeSnapshotRequest {
     pub command_id: CommandId,
-    pub runtime_owner_key: RuntimeOwnerKey,
+    pub runtime_id: RuntimeId,
     pub snapshot_id: SnapshotId,
 }
 
@@ -96,7 +147,7 @@ pub struct DeleteRuntimeSnapshotRequest {
 #[serde(rename_all = "camelCase")]
 pub struct SnapshotCommandAccepted {
     pub command_id: CommandId,
-    pub runtime_owner_key: RuntimeOwnerKey,
+    pub runtime_id: RuntimeId,
     pub snapshot_id: SnapshotId,
     pub observed_status: SnapshotStatus,
 }
@@ -217,8 +268,10 @@ mod tests {
             "runtimeOwnerKey": "owner-1",
             "runtimeId": "runtime-1",
             "sourceNodeId": "node-1",
+            "fencingToken": 1,
             "checkpoint": { "checkpointId": "checkpoint-1", "createdAt": 1 },
             "status": "ready",
+            "artifactUploadId": "upload-1",
             "contentDigest": null,
             "sizeBytes": null,
             "createdAt": 1
@@ -228,5 +281,22 @@ mod tests {
         let mut workspace_bound = value;
         workspace_bound["workspaceId"] = serde_json::json!("workspace-1");
         assert!(serde_json::from_value::<Snapshot>(workspace_bound).is_err());
+    }
+
+    #[test]
+    fn artifact_upload_capability_redacts_bearer_token() {
+        let capability = ArtifactUploadCapability {
+            upload_id: "upload-1".into(),
+            bearer_token: "secret-token".into(),
+            purpose: ArtifactUploadPurpose::RuntimeSnapshot,
+            runtime_id: RuntimeId("runtime-1".into()),
+            snapshot_id: SnapshotId("snapshot-1".into()),
+            node_id: NodeId("node-1".into()),
+            max_bytes: 1024,
+            expires_at: UnixMillis(1),
+        };
+        let debug = format!("{capability:?}");
+        assert!(debug.contains("[redacted]"));
+        assert!(!debug.contains("secret-token"));
     }
 }

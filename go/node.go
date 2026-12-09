@@ -181,6 +181,10 @@ func NewRuntimeNodeCommand(value RuntimeLifecycleCommand) NodeCommand {
 	return NodeCommand{command: "runtime", params: value}
 }
 
+func NewSnapshotNodeCommand(value SnapshotCommand) NodeCommand {
+	return NodeCommand{command: "snapshot", params: value}
+}
+
 func NewConnectRelayNodeCommand(value ConnectRelayCommand) NodeCommand {
 	return NodeCommand{command: "connect_relay", params: value}
 }
@@ -205,6 +209,12 @@ func (value *NodeCommand) UnmarshalJSON(data []byte) error {
 			return err
 		}
 		value.command, value.params = command, runtime
+	case "snapshot":
+		var snapshot SnapshotCommand
+		if err := DecodeStrict(raw, &snapshot); err != nil {
+			return err
+		}
+		value.command, value.params = command, snapshot
 	case "connect_relay":
 		var relay ConnectRelayCommand
 		if err := DecodeStrict(raw, &relay); err != nil {
