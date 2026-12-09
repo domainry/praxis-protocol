@@ -1,0 +1,334 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ManagementSecurityApiSchema",
+  "type": "object",
+  "properties": {
+    "policies": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ManagementEndpointSecurityPolicy"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "policies"
+  ],
+  "$defs": {
+    "ManagementAssurancePolicy": {
+      "type": "object",
+      "properties": {
+        "minimumAcr": {
+          "type": "string"
+        },
+        "reauthorizationRequired": {
+          "type": "boolean"
+        },
+        "requiredAmr": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "minimumAcr",
+        "requiredAmr",
+        "reauthorizationRequired"
+      ]
+    },
+    "ManagementAuditPolicy": {
+      "type": "object",
+      "properties": {
+        "rejectionEvent": {
+          "type": "string"
+        },
+        "successEvent": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "successEvent",
+        "rejectionEvent"
+      ]
+    },
+    "ManagementBodyPolicy": {
+      "type": "object",
+      "properties": {
+        "contentType": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "dtoPolicyId": {
+          "type": "string"
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ManagementFieldPolicy"
+          }
+        },
+        "maximumBytes": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "strictJson": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "maximumBytes",
+        "strictJson",
+        "dtoPolicyId",
+        "fields"
+      ]
+    },
+    "ManagementContentKind": {
+      "type": "string",
+      "enum": [
+        "opaque_id",
+        "enum",
+        "plain_text",
+        "url",
+        "markdown",
+        "rich_text",
+        "code",
+        "template",
+        "query",
+        "secret"
+      ]
+    },
+    "ManagementCorsMode": {
+      "type": "string",
+      "enum": [
+        "disabled",
+        "exact_origins"
+      ]
+    },
+    "ManagementCorsPolicy": {
+      "type": "object",
+      "properties": {
+        "allowCredentials": {
+          "type": "boolean"
+        },
+        "allowedOrigins": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "mode": {
+          "$ref": "#/$defs/ManagementCorsMode"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "allowCredentials",
+        "allowedOrigins"
+      ]
+    },
+    "ManagementCredentialMode": {
+      "type": "string",
+      "enum": [
+        "bearer_only",
+        "cookie_session"
+      ]
+    },
+    "ManagementCsrfMode": {
+      "type": "string",
+      "enum": [
+        "not_applicable_bearer_only",
+        "session_bound_token"
+      ]
+    },
+    "ManagementEndpointKind": {
+      "type": "string",
+      "enum": [
+        "read",
+        "write",
+        "action"
+      ]
+    },
+    "ManagementEndpointSecurityPolicy": {
+      "type": "object",
+      "properties": {
+        "assurance": {
+          "$ref": "#/$defs/ManagementAssurancePolicy"
+        },
+        "audience": {
+          "type": "string"
+        },
+        "audit": {
+          "$ref": "#/$defs/ManagementAuditPolicy"
+        },
+        "body": {
+          "$ref": "#/$defs/ManagementBodyPolicy"
+        },
+        "contractVersion": {
+          "type": "string"
+        },
+        "cors": {
+          "$ref": "#/$defs/ManagementCorsPolicy"
+        },
+        "credentialMode": {
+          "$ref": "#/$defs/ManagementCredentialMode"
+        },
+        "csrf": {
+          "$ref": "#/$defs/ManagementCsrfMode"
+        },
+        "exactPermission": {
+          "$ref": "#/$defs/ManagementPermission"
+        },
+        "expectedVersionRequired": {
+          "type": "boolean"
+        },
+        "id": {
+          "type": "string"
+        },
+        "idempotency": {
+          "$ref": "#/$defs/ManagementIdempotencyMode"
+        },
+        "kind": {
+          "$ref": "#/$defs/ManagementEndpointKind"
+        },
+        "method": {
+          "$ref": "#/$defs/ManagementHttpMethod"
+        },
+        "pathPattern": {
+          "type": "string"
+        },
+        "rateLimit": {
+          "$ref": "#/$defs/ManagementRateLimitPolicy"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "contractVersion",
+        "id",
+        "kind",
+        "method",
+        "pathPattern",
+        "audience",
+        "exactPermission",
+        "assurance",
+        "credentialMode",
+        "cors",
+        "csrf",
+        "body",
+        "idempotency",
+        "expectedVersionRequired",
+        "rateLimit",
+        "audit"
+      ]
+    },
+    "ManagementFieldPolicy": {
+      "type": "object",
+      "properties": {
+        "allowedOrigins": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "allowedSchemes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "allowedValues": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "jsonPointer": {
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/ManagementContentKind"
+        },
+        "maximumBytes": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "minimumBytes": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "jsonPointer",
+        "kind",
+        "minimumBytes",
+        "maximumBytes",
+        "allowedValues",
+        "allowedSchemes",
+        "allowedOrigins"
+      ]
+    },
+    "ManagementHttpMethod": {
+      "type": "string",
+      "enum": [
+        "GET",
+        "POST",
+        "PUT",
+        "PATCH",
+        "DELETE"
+      ]
+    },
+    "ManagementIdempotencyMode": {
+      "type": "string",
+      "enum": [
+        "not_applicable",
+        "required"
+      ]
+    },
+    "ManagementPermission": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string"
+        },
+        "resource": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "resource",
+        "action"
+      ]
+    },
+    "ManagementRateLimitPolicy": {
+      "type": "object",
+      "properties": {
+        "maximumRequests": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "windowSeconds": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "maximumRequests",
+        "windowSeconds"
+      ]
+    }
+  }
+}

@@ -91,6 +91,7 @@ pub struct ArtifactUploadReceipt {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
 #[serde(tag = "command", content = "params", rename_all = "snake_case")]
+#[allow(clippy::large_enum_variant)]
 pub enum SnapshotCommand {
     Create(CreateSnapshotCommand),
     Delete(DeleteSnapshotCommand),

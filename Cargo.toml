@@ -1,10 +1,10 @@
 [package]
 name = "praxis-protocol"
-version = "9.0.1"
+version = "9.1.0"
 edition = "2024"
 rust-version = "1.85"
 license = "Apache-2.0"
-description = "Versioned wire types for Praxis coding workspaces"
+description = "Versioned wire and management security contracts for Praxis"
 repository = "https://github.com/domainry/praxis-protocol"
 
 [features]

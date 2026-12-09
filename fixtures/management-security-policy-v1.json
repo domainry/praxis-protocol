@@ -1,0 +1,114 @@
+{
+  "contractVersion": "praxis-management-security-policy-fixtures-v1",
+  "cases": [
+    {
+      "name": "complete bearer mutation",
+      "valid": true,
+      "policy": {
+        "contractVersion": "praxis-management-endpoint-security-v1",
+        "id": "secret.tenant.create",
+        "kind": "write",
+        "method": "POST",
+        "pathPattern": "/api/secret-management/v1/tenant-secrets",
+        "audience": "praxis-secret",
+        "exactPermission": {
+          "resource": "secret",
+          "action": "manage_tenant"
+        },
+        "assurance": {
+          "minimumAcr": "urn:praxis:acr:1",
+          "requiredAmr": [],
+          "reauthorizationRequired": true
+        },
+        "credentialMode": "bearer_only",
+        "cors": {
+          "mode": "exact_origins",
+          "allowCredentials": false,
+          "allowedOrigins": ["https://console.example.com"]
+        },
+        "csrf": "not_applicable_bearer_only",
+        "body": {
+          "maximumBytes": 98304,
+          "contentType": "application/json",
+          "strictJson": true,
+          "dtoPolicyId": "secret.tenant.create.v1",
+          "fields": [
+            {
+              "jsonPointer": "/name",
+              "kind": "plain_text",
+              "minimumBytes": 1,
+              "maximumBytes": 160,
+              "allowedValues": [],
+              "allowedSchemes": [],
+              "allowedOrigins": []
+            },
+            {
+              "jsonPointer": "/secret_value",
+              "kind": "secret",
+              "minimumBytes": 1,
+              "maximumBytes": 65536,
+              "allowedValues": [],
+              "allowedSchemes": [],
+              "allowedOrigins": []
+            }
+          ]
+        },
+        "idempotency": "required",
+        "expectedVersionRequired": false,
+        "rateLimit": {
+          "maximumRequests": 30,
+          "windowSeconds": 60
+        },
+        "audit": {
+          "successEvent": "secret.tenant.created",
+          "rejectionEvent": "secret.management.rejected"
+        }
+      }
+    },
+    {
+      "name": "mutation without idempotency",
+      "valid": false,
+      "policy": {
+        "contractVersion": "praxis-management-endpoint-security-v1",
+        "id": "secret.tenant.create",
+        "kind": "write",
+        "method": "POST",
+        "pathPattern": "/api/secret-management/v1/tenant-secrets",
+        "audience": "praxis-secret",
+        "exactPermission": {
+          "resource": "secret",
+          "action": "manage_tenant"
+        },
+        "assurance": {
+          "minimumAcr": "urn:praxis:acr:1",
+          "requiredAmr": [],
+          "reauthorizationRequired": true
+        },
+        "credentialMode": "bearer_only",
+        "cors": {
+          "mode": "exact_origins",
+          "allowCredentials": false,
+          "allowedOrigins": ["https://console.example.com"]
+        },
+        "csrf": "not_applicable_bearer_only",
+        "body": {
+          "maximumBytes": 98304,
+          "contentType": "application/json",
+          "strictJson": true,
+          "dtoPolicyId": "secret.tenant.create.v1",
+          "fields": []
+        },
+        "idempotency": "not_applicable",
+        "expectedVersionRequired": false,
+        "rateLimit": {
+          "maximumRequests": 30,
+          "windowSeconds": 60
+        },
+        "audit": {
+          "successEvent": "secret.tenant.created",
+          "rejectionEvent": "secret.management.rejected"
+        }
+      }
+    }
+  ]
+}

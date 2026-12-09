@@ -28,6 +28,7 @@ fn main() {
         schema::<ApprovalApiSchema>(&root, "approval.schema.json"),
         schema::<SnapshotMigrationApiSchema>(&root, "snapshot-migration.schema.json"),
         schema::<SnapshotManagementApiSchema>(&root, "snapshot-management.schema.json"),
+        schema::<ManagementSecurityApiSchema>(&root, "management-security.schema.json"),
         (
             root.join("packages/typescript/src/generated.ts"),
             typescript(),
@@ -111,6 +112,9 @@ fn typescript() -> String {
     output.push_str(&format!(
         "export const CONTROL_PRINCIPAL_AUDIENCE = \"{CONTROL_PRINCIPAL_AUDIENCE}\" as const;\n\n"
     ));
+    output.push_str(&format!(
+        "export const MANAGEMENT_ENDPOINT_SECURITY_CONTRACT_VERSION = \"{MANAGEMENT_ENDPOINT_SECURITY_CONTRACT_VERSION}\" as const;\n\n"
+    ));
     macro_rules! emit {
         ($($type:ty),+ $(,)?) => {
             $(
@@ -156,6 +160,22 @@ fn typescript() -> String {
         ConversationRunAccepted,
         RuntimeErrorCode,
         RuntimeErrorResponse,
+        ManagementEndpointKind,
+        ManagementHttpMethod,
+        ManagementCredentialMode,
+        ManagementCorsMode,
+        ManagementCsrfMode,
+        ManagementIdempotencyMode,
+        ManagementContentKind,
+        ManagementPermission,
+        ManagementAssurancePolicy,
+        ManagementCorsPolicy,
+        ManagementFieldPolicy,
+        ManagementBodyPolicy,
+        ManagementRateLimitPolicy,
+        ManagementAuditPolicy,
+        ManagementEndpointSecurityPolicy,
+        ManagementSecurityApiSchema,
         ConversationHttpApiSchema,
         ExecutionEvidenceRequest,
         ExecutionRunStatus,
