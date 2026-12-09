@@ -283,10 +283,16 @@ func validateRequestShape(request *http.Request, policy protocol.ManagementEndpo
 			return &Rejection{Status: http.StatusBadRequest, Code: CodeRequestShapeInvalid}
 		}
 	} else {
-		contentTypes := request.Header.Values("Content-Type")
-		if request.ContentLength < 1 || request.ContentLength > int64(policy.Body.MaximumBytes) || request.Body == nil || request.Body == http.NoBody ||
-			len(contentTypes) != 1 || policy.Body.ContentType == nil || strings.ToLower(strings.TrimSpace(contentTypes[0])) != *policy.Body.ContentType {
-			return &Rejection{Status: http.StatusBadRequest, Code: CodeRequestShapeInvalid}
+		if policy.Body.MaximumBytes == 0 {
+			if request.ContentLength != 0 || request.Body != nil && request.Body != http.NoBody || len(request.Header.Values("Content-Type")) != 0 {
+				return &Rejection{Status: http.StatusBadRequest, Code: CodeRequestShapeInvalid}
+			}
+		} else {
+			contentTypes := request.Header.Values("Content-Type")
+			if request.ContentLength < 1 || request.ContentLength > int64(policy.Body.MaximumBytes) || request.Body == nil || request.Body == http.NoBody ||
+				len(contentTypes) != 1 || policy.Body.ContentType == nil || strings.ToLower(strings.TrimSpace(contentTypes[0])) != *policy.Body.ContentType {
+				return &Rejection{Status: http.StatusBadRequest, Code: CodeRequestShapeInvalid}
+			}
 		}
 		if policy.Idempotency == protocol.ManagementIdempotencyRequired {
 			values := request.Header.Values("Idempotency-Key")
@@ -362,7 +368,12 @@ func expectedPreflightHeaders(policy protocol.ManagementEndpointSecurityPolicy) 
 		values = append(values, "authorization")
 	}
 	if policy.Method != protocol.ManagementMethodGet {
-		values = append(values, "content-type", "idempotency-key")
+		if policy.Body.MaximumBytes > 0 {
+			values = append(values, "content-type")
+		}
+		if policy.Idempotency == protocol.ManagementIdempotencyRequired {
+			values = append(values, "idempotency-key")
+		}
 		if policy.ExpectedVersionRequired {
 			values = append(values, "if-match")
 		}

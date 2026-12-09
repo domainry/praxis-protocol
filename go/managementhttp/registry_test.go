@@ -77,6 +77,58 @@ func TestRegistryPreflightUsesExactRoutePolicy(t *testing.T) {
 	}
 }
 
+func TestRegistrySupportsBodylessMutation(t *testing.T) {
+	policy := mutationPolicy()
+	policy.ID = "test.item.revoke"
+	policy.PathPattern = "/api/test-management/v1/items/{itemID}/revoke"
+	policy.ExactPermission.Action = "revoke"
+	policy.Body = protocol.ManagementBodyPolicy{DTOPolicyID: "test.item.revoke.v1"}
+	registry, err := New(Config{Policies: []protocol.ManagementEndpointSecurityPolicy{policy}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := registry.Handle(policy.ID, http.HandlerFunc(func(response http.ResponseWriter, _ *http.Request) {
+		response.WriteHeader(http.StatusNoContent)
+	})); err != nil {
+		t.Fatal(err)
+	}
+	handler, err := registry.Handler()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	request := httptest.NewRequest(http.MethodPost, "/api/test-management/v1/items/item-a/revoke", nil)
+	request.Header.Set("Origin", "https://console.example.com")
+	request.Header.Set("Authorization", "Bearer access-token")
+	request.Header.Set("Idempotency-Key", "request-a")
+	response := httptest.NewRecorder()
+	handler.ServeHTTP(response, request)
+	if response.Code != http.StatusNoContent {
+		t.Fatalf("bodyless mutation status=%d body=%s", response.Code, response.Body.String())
+	}
+
+	request = httptest.NewRequest(http.MethodPost, "/api/test-management/v1/items/item-a/revoke", strings.NewReader(`{}`))
+	request.Header.Set("Origin", "https://console.example.com")
+	request.Header.Set("Authorization", "Bearer access-token")
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("Idempotency-Key", "request-a")
+	response = httptest.NewRecorder()
+	handler.ServeHTTP(response, request)
+	if response.Code != http.StatusBadRequest || !strings.Contains(response.Body.String(), CodeRequestShapeInvalid) {
+		t.Fatalf("bodyless mutation accepted body: status=%d body=%s", response.Code, response.Body.String())
+	}
+
+	request = httptest.NewRequest(http.MethodOptions, "/api/test-management/v1/items/item-a/revoke", nil)
+	request.Header.Set("Origin", "https://console.example.com")
+	request.Header.Set("Access-Control-Request-Method", http.MethodPost)
+	request.Header.Set("Access-Control-Request-Headers", "Authorization, Idempotency-Key")
+	response = httptest.NewRecorder()
+	handler.ServeHTTP(response, request)
+	if response.Code != http.StatusNoContent || response.Header().Get("Access-Control-Allow-Headers") != "Authorization, Idempotency-Key" {
+		t.Fatalf("bodyless preflight status=%d headers=%v", response.Code, response.Header())
+	}
+}
+
 func TestCookiePolicyRequiresBoundCSRFVerifier(t *testing.T) {
 	policy := mutationPolicy()
 	header := "X-CSRF-Token"
