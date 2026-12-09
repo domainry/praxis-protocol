@@ -5,6 +5,13 @@ import (
 	"strconv"
 )
 
+const (
+	ControlCommandTrustBundleVersion = "praxis-control-command-trust-bundle-v1"
+	ControlCommandIssuer             = "praxis-control"
+	ControlCommandAudience           = "praxis-node"
+	controlCommandSignatureDomain    = "praxis-control-node-command-v1"
+)
+
 type OperatingSystem string
 
 const (
@@ -72,6 +79,32 @@ type NodeAuthentication struct {
 type NodeEnrollmentAuthentication struct {
 	IssuedAt UnixMillis `json:"issuedAt"`
 	MAC      string     `json:"mac"`
+}
+
+type ControlCommandAuthentication struct {
+	KeyID     string     `json:"keyId"`
+	IssuedAt  UnixMillis `json:"issuedAt"`
+	ExpiresAt UnixMillis `json:"expiresAt"`
+	Signature string     `json:"signature"`
+}
+
+func (value ControlCommandAuthentication) String() string {
+	return "ControlCommandAuthentication{key_id:" + strconv.Quote(value.KeyID) + ", issued_at:" + strconv.FormatInt(int64(value.IssuedAt), 10) + ", expires_at:" + strconv.FormatInt(int64(value.ExpiresAt), 10) + ", signature:[redacted]}"
+}
+
+func (value ControlCommandAuthentication) GoString() string { return value.String() }
+
+type ControlCommandTrustKey struct {
+	KeyID     string `json:"keyId"`
+	Algorithm string `json:"algorithm"`
+	PublicKey string `json:"publicKey"`
+}
+
+type ControlCommandTrustBundle struct {
+	ContractVersion string                   `json:"contractVersion"`
+	Issuer          string                   `json:"issuer"`
+	Audience        string                   `json:"audience"`
+	Keys            []ControlCommandTrustKey `json:"keys"`
 }
 
 type RegisterNodeRequest struct {
@@ -191,9 +224,32 @@ func (value *NodeCommand) UnmarshalJSON(data []byte) error {
 }
 
 type NodeHeartbeatResponse struct {
-	AcknowledgedSequence uint64        `json:"acknowledgedSequence"`
-	AcknowledgedAt       UnixMillis    `json:"acknowledgedAt"`
-	Commands             []NodeCommand `json:"commands"`
+	AcknowledgedSequence uint64                       `json:"acknowledgedSequence"`
+	AcknowledgedAt       UnixMillis                   `json:"acknowledgedAt"`
+	Commands             []NodeCommand                `json:"commands"`
+	Authentication       ControlCommandAuthentication `json:"authentication"`
+}
+
+func NodeHeartbeatResponseSigningPayload(nodeID NodeID, response NodeHeartbeatResponse) ([]byte, error) {
+	payload, err := json.Marshal(struct {
+		KeyID                string        `json:"keyId"`
+		IssuedAt             UnixMillis    `json:"issuedAt"`
+		ExpiresAt            UnixMillis    `json:"expiresAt"`
+		NodeID               NodeID        `json:"nodeId"`
+		AcknowledgedSequence uint64        `json:"acknowledgedSequence"`
+		AcknowledgedAt       UnixMillis    `json:"acknowledgedAt"`
+		Commands             []NodeCommand `json:"commands"`
+	}{
+		KeyID: response.Authentication.KeyID, IssuedAt: response.Authentication.IssuedAt,
+		ExpiresAt: response.Authentication.ExpiresAt, NodeID: nodeID,
+		AcknowledgedSequence: response.AcknowledgedSequence, AcknowledgedAt: response.AcknowledgedAt,
+		Commands: response.Commands,
+	})
+	if err != nil {
+		return nil, err
+	}
+	payload = append(payload, '\n')
+	return append(payload, controlCommandSignatureDomain...), nil
 }
 
 type NodeSummary struct {

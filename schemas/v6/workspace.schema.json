@@ -1,0 +1,578 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WorkspaceApiSchema",
+  "type": "object",
+  "properties": {
+    "request": {
+      "$ref": "#/$defs/WorkspaceCommand"
+    },
+    "response": {
+      "$ref": "#/$defs/WorkspaceCommandResult"
+    }
+  },
+  "required": [
+    "request",
+    "response"
+  ],
+  "$defs": {
+    "CodingAgentMode": {
+      "type": "string",
+      "enum": [
+        "auto",
+        "approve",
+        "smart_approve"
+      ]
+    },
+    "CommandId": {
+      "description": "Idempotency identity of a lifecycle command.",
+      "type": "string"
+    },
+    "CommandRejection": {
+      "description": "Common rejection returned for commands which cannot be accepted.",
+      "type": "object",
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/RejectionCode"
+        },
+        "commandId": {
+          "$ref": "#/$defs/CommandId"
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "commandId",
+        "code",
+        "message"
+      ]
+    },
+    "CreateWorkspaceCommand": {
+      "type": "object",
+      "properties": {
+        "commandId": {
+          "$ref": "#/$defs/CommandId"
+        },
+        "preferredNodeId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NodeId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "spec": {
+          "$ref": "#/$defs/WorkspaceSpec"
+        },
+        "workspaceId": {
+          "$ref": "#/$defs/WorkspaceId"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "commandId",
+        "workspaceId",
+        "spec"
+      ]
+    },
+    "DeleteWorkspaceCommand": {
+      "type": "object",
+      "properties": {
+        "commandId": {
+          "$ref": "#/$defs/CommandId"
+        },
+        "deleteData": {
+          "type": "boolean"
+        },
+        "workspaceId": {
+          "$ref": "#/$defs/WorkspaceId"
+        }
+      },
+      "required": [
+        "commandId",
+        "workspaceId",
+        "deleteData"
+      ]
+    },
+    "EnvironmentId": {
+      "description": "Identity of an enterprise development environment.",
+      "type": "string"
+    },
+    "GetWorkspaceRequest": {
+      "type": "object",
+      "properties": {
+        "workspaceId": {
+          "$ref": "#/$defs/WorkspaceId"
+        }
+      },
+      "required": [
+        "workspaceId"
+      ]
+    },
+    "ListWorkspacesRequest": {
+      "type": "object",
+      "properties": {
+        "cursor": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "limit": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "limit"
+      ]
+    },
+    "NodeId": {
+      "description": "Stable identity of a node daemon installation.",
+      "type": "string"
+    },
+    "RejectionCode": {
+      "type": "string",
+      "enum": [
+        "invalid_state",
+        "stale_lease",
+        "already_handled",
+        "not_found",
+        "unsupported",
+        "conflict"
+      ]
+    },
+    "RepositoryBindingId": {
+      "description": "Identity of a Control-owned repository binding.",
+      "type": "string"
+    },
+    "RepositorySource": {
+      "type": "object",
+      "properties": {
+        "cloneUrl": {
+          "type": "string"
+        },
+        "revision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "cloneUrl"
+      ]
+    },
+    "RuntimeId": {
+      "description": "Identity of one disposable user Runtime instance.",
+      "type": "string"
+    },
+    "RuntimeOwnerKey": {
+      "description": "Opaque stable identity of one tenant/user/execution-profile Runtime owner.",
+      "type": "string"
+    },
+    "UnixMillis": {
+      "description": "Milliseconds since the Unix epoch.",
+      "type": "integer",
+      "format": "int64"
+    },
+    "Workspace": {
+      "type": "object",
+      "properties": {
+        "activeRuntimeId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RuntimeId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "assignedNodeId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NodeId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "createdAt": {
+          "$ref": "#/$defs/UnixMillis"
+        },
+        "runtimeOwnerKey": {
+          "$ref": "#/$defs/RuntimeOwnerKey"
+        },
+        "spec": {
+          "$ref": "#/$defs/WorkspaceSpec"
+        },
+        "status": {
+          "$ref": "#/$defs/WorkspaceStatus"
+        },
+        "updatedAt": {
+          "$ref": "#/$defs/UnixMillis"
+        },
+        "workspaceId": {
+          "$ref": "#/$defs/WorkspaceId"
+        }
+      },
+      "required": [
+        "workspaceId",
+        "runtimeOwnerKey",
+        "spec",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WorkspaceCommand": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "command": {
+              "type": "string",
+              "const": "create"
+            },
+            "params": {
+              "$ref": "#/$defs/CreateWorkspaceCommand"
+            }
+          },
+          "required": [
+            "command",
+            "params"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "command": {
+              "type": "string",
+              "const": "start"
+            },
+            "params": {
+              "$ref": "#/$defs/WorkspaceIdentityCommand"
+            }
+          },
+          "required": [
+            "command",
+            "params"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "command": {
+              "type": "string",
+              "const": "stop"
+            },
+            "params": {
+              "$ref": "#/$defs/WorkspaceIdentityCommand"
+            }
+          },
+          "required": [
+            "command",
+            "params"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "command": {
+              "type": "string",
+              "const": "sleep"
+            },
+            "params": {
+              "$ref": "#/$defs/WorkspaceIdentityCommand"
+            }
+          },
+          "required": [
+            "command",
+            "params"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "command": {
+              "type": "string",
+              "const": "resume"
+            },
+            "params": {
+              "$ref": "#/$defs/WorkspaceIdentityCommand"
+            }
+          },
+          "required": [
+            "command",
+            "params"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "command": {
+              "type": "string",
+              "const": "delete"
+            },
+            "params": {
+              "$ref": "#/$defs/DeleteWorkspaceCommand"
+            }
+          },
+          "required": [
+            "command",
+            "params"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "command": {
+              "type": "string",
+              "const": "get"
+            },
+            "params": {
+              "$ref": "#/$defs/GetWorkspaceRequest"
+            }
+          },
+          "required": [
+            "command",
+            "params"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "command": {
+              "type": "string",
+              "const": "list"
+            },
+            "params": {
+              "$ref": "#/$defs/ListWorkspacesRequest"
+            }
+          },
+          "required": [
+            "command",
+            "params"
+          ]
+        }
+      ]
+    },
+    "WorkspaceCommandAccepted": {
+      "type": "object",
+      "properties": {
+        "commandId": {
+          "$ref": "#/$defs/CommandId"
+        },
+        "observedStatus": {
+          "$ref": "#/$defs/WorkspaceStatus"
+        },
+        "workspaceId": {
+          "$ref": "#/$defs/WorkspaceId"
+        }
+      },
+      "required": [
+        "commandId",
+        "workspaceId",
+        "observedStatus"
+      ]
+    },
+    "WorkspaceCommandResult": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "data": {
+              "$ref": "#/$defs/WorkspaceCommandAccepted"
+            },
+            "result": {
+              "type": "string",
+              "const": "accepted"
+            }
+          },
+          "required": [
+            "result",
+            "data"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "data": {
+              "$ref": "#/$defs/Workspace"
+            },
+            "result": {
+              "type": "string",
+              "const": "workspace"
+            }
+          },
+          "required": [
+            "result",
+            "data"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "data": {
+              "$ref": "#/$defs/WorkspaceList"
+            },
+            "result": {
+              "type": "string",
+              "const": "workspace_list"
+            }
+          },
+          "required": [
+            "result",
+            "data"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "data": {
+              "$ref": "#/$defs/CommandRejection"
+            },
+            "result": {
+              "type": "string",
+              "const": "rejected"
+            }
+          },
+          "required": [
+            "result",
+            "data"
+          ]
+        }
+      ]
+    },
+    "WorkspaceId": {
+      "description": "Stable identity of a logical code workspace inside a user Runtime.",
+      "type": "string"
+    },
+    "WorkspaceIdentityCommand": {
+      "type": "object",
+      "properties": {
+        "commandId": {
+          "$ref": "#/$defs/CommandId"
+        },
+        "workspaceId": {
+          "$ref": "#/$defs/WorkspaceId"
+        }
+      },
+      "required": [
+        "commandId",
+        "workspaceId"
+      ]
+    },
+    "WorkspaceList": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Workspace"
+          }
+        },
+        "nextCursor": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "items"
+      ]
+    },
+    "WorkspaceSpec": {
+      "type": "object",
+      "properties": {
+        "budgetId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "codingAgentMode": {
+          "$ref": "#/$defs/CodingAgentMode"
+        },
+        "codingAgentProvider": {
+          "type": "string"
+        },
+        "displayName": {
+          "type": "string"
+        },
+        "environmentId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EnvironmentId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "executionProfile": {
+          "type": "string"
+        },
+        "repository": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RepositorySource"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "repositoryBindingId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RepositoryBindingId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "requestedModelId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "workspaceDiskBytes": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "displayName",
+        "codingAgentProvider",
+        "codingAgentMode",
+        "executionProfile",
+        "workspaceDiskBytes"
+      ]
+    },
+    "WorkspaceStatus": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "starting",
+        "ready",
+        "stopping",
+        "stopped",
+        "sleeping",
+        "unavailable",
+        "failed",
+        "deleting"
+      ]
+    }
+  }
+}

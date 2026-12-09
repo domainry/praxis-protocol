@@ -5,6 +5,11 @@ use crate::{
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
+pub const CONTROL_COMMAND_TRUST_BUNDLE_VERSION: &str = "praxis-control-command-trust-bundle-v1";
+pub const CONTROL_COMMAND_ISSUER: &str = "praxis-control";
+pub const CONTROL_COMMAND_AUDIENCE: &str = "praxis-node";
+const CONTROL_COMMAND_SIGNATURE_DOMAIN: &str = "praxis-control-node-command-v1";
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
 #[serde(rename_all = "snake_case")]
@@ -102,6 +107,47 @@ pub struct NodeEnrollmentAuthentication {
     pub mac: String,
 }
 
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ControlCommandAuthentication {
+    pub key_id: String,
+    pub issued_at: UnixMillis,
+    pub expires_at: UnixMillis,
+    pub signature: String,
+}
+
+impl std::fmt::Debug for ControlCommandAuthentication {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("ControlCommandAuthentication")
+            .field("key_id", &self.key_id)
+            .field("issued_at", &self.issued_at)
+            .field("expires_at", &self.expires_at)
+            .field("signature", &"[redacted]")
+            .finish()
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ControlCommandTrustKey {
+    pub key_id: String,
+    pub algorithm: String,
+    pub public_key: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ControlCommandTrustBundle {
+    pub contract_version: String,
+    pub issuer: String,
+    pub audience: String,
+    pub keys: Vec<ControlCommandTrustKey>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -191,11 +237,42 @@ fn signing_payload<T: Serialize>(value: &T, issued_at: UnixMillis) -> serde_json
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct NodeHeartbeatResponse {
     pub acknowledged_sequence: u64,
     pub acknowledged_at: UnixMillis,
     pub commands: Vec<NodeCommand>,
+    pub authentication: ControlCommandAuthentication,
+}
+
+pub fn node_heartbeat_response_signing_payload(
+    node_id: &NodeId,
+    response: &NodeHeartbeatResponse,
+) -> serde_json::Result<Vec<u8>> {
+    #[derive(Serialize)]
+    #[serde(rename_all = "camelCase")]
+    struct SigningPayload<'a> {
+        key_id: &'a str,
+        issued_at: UnixMillis,
+        expires_at: UnixMillis,
+        node_id: &'a NodeId,
+        acknowledged_sequence: u64,
+        acknowledged_at: UnixMillis,
+        commands: &'a [NodeCommand],
+    }
+
+    let mut payload = serde_json::to_vec(&SigningPayload {
+        key_id: &response.authentication.key_id,
+        issued_at: response.authentication.issued_at,
+        expires_at: response.authentication.expires_at,
+        node_id,
+        acknowledged_sequence: response.acknowledged_sequence,
+        acknowledged_at: response.acknowledged_at,
+        commands: &response.commands,
+    })?;
+    payload.extend_from_slice(b"\n");
+    payload.extend_from_slice(CONTROL_COMMAND_SIGNATURE_DOMAIN.as_bytes());
+    Ok(payload)
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -254,4 +331,33 @@ pub struct NodeApiSchema {
     pub registration_response: RegisterNodeResponse,
     pub heartbeat_request: NodeHeartbeatRequest,
     pub heartbeat_response: NodeHeartbeatResponse,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn control_command_payload_binds_node_sequence_lifetime_and_commands() {
+        let response = NodeHeartbeatResponse {
+            acknowledged_sequence: 7,
+            acknowledged_at: UnixMillis(1_001),
+            commands: Vec::new(),
+            authentication: ControlCommandAuthentication {
+                key_id: "control-key-1".to_string(),
+                issued_at: UnixMillis(1_000),
+                expires_at: UnixMillis(31_000),
+                signature: "secret-signature".to_string(),
+            },
+        };
+
+        let payload =
+            node_heartbeat_response_signing_payload(&NodeId("node-a".to_string()), &response)
+                .expect("serialize signing payload");
+        assert_eq!(
+            String::from_utf8(payload).expect("payload is UTF-8"),
+            "{\"keyId\":\"control-key-1\",\"issuedAt\":1000,\"expiresAt\":31000,\"nodeId\":\"node-a\",\"acknowledgedSequence\":7,\"acknowledgedAt\":1001,\"commands\":[]}\npraxis-control-node-command-v1"
+        );
+        assert!(!format!("{response:?}").contains("secret-signature"));
+    }
 }

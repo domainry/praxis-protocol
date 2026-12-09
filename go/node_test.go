@@ -32,11 +32,33 @@ func TestNodeSigningPayloadUsesRustWireOrderAndDomain(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	expected := `{"nodeId":"node-a","displayName":"Node A","publicKey":"public-key","placement":{"kind":"local","requiresUserSession":false},"capabilities":{"operatingSystem":"linux","architecture":"x86_64","runtimeDrivers":["docker"],"resources":{"cpuTotalMillis":1000,"cpuAvailableMillis":500,"memoryTotalBytes":2048,"memoryAvailableBytes":1024,"diskTotalBytes":4096,"diskAvailableBytes":2048},"maxActiveRuntimes":1,"supportsPersistentVolumes":true,"supportsSnapshots":false,"supportsMigrationSource":false,"supportsMigrationTarget":false,"supportsDirectConnection":false,"supportsEncryptedRelay":false,"labels":{}},"protocolVersion":{"major":5,"minor":0,"patch":0},"enrollment":{"issuedAt":123,"mac":"mac"}}
+	expected := `{"nodeId":"node-a","displayName":"Node A","publicKey":"public-key","placement":{"kind":"local","requiresUserSession":false},"capabilities":{"operatingSystem":"linux","architecture":"x86_64","runtimeDrivers":["docker"],"resources":{"cpuTotalMillis":1000,"cpuAvailableMillis":500,"memoryTotalBytes":2048,"memoryAvailableBytes":1024,"diskTotalBytes":4096,"diskAvailableBytes":2048},"maxActiveRuntimes":1,"supportsPersistentVolumes":true,"supportsSnapshots":false,"supportsMigrationSource":false,"supportsMigrationTarget":false,"supportsDirectConnection":false,"supportsEncryptedRelay":false,"labels":{}},"protocolVersion":{"major":6,"minor":0,"patch":0},"enrollment":{"issuedAt":123,"mac":"mac"}}
 praxis-node-proof-v1
 123`
 	if string(payload) != expected {
 		t.Fatalf("payload mismatch\nwant: %s\n got: %s", expected, payload)
+	}
+}
+
+func TestControlCommandPayloadBindsNodeSequenceLifetimeAndCommands(t *testing.T) {
+	response := NodeHeartbeatResponse{
+		AcknowledgedSequence: 7,
+		AcknowledgedAt:       1001,
+		Commands:             []NodeCommand{},
+		Authentication: ControlCommandAuthentication{
+			KeyID: "control-key-1", IssuedAt: 1000, ExpiresAt: 31000, Signature: "secret-signature",
+		},
+	}
+	payload, err := NodeHeartbeatResponseSigningPayload("node-a", response)
+	if err != nil {
+		t.Fatalf("signing payload: %v", err)
+	}
+	want := "{\"keyId\":\"control-key-1\",\"issuedAt\":1000,\"expiresAt\":31000,\"nodeId\":\"node-a\",\"acknowledgedSequence\":7,\"acknowledgedAt\":1001,\"commands\":[]}\npraxis-control-node-command-v1"
+	if string(payload) != want {
+		t.Fatalf("payload = %q", payload)
+	}
+	if strings.Contains(response.Authentication.String(), "secret-signature") {
+		t.Fatal("Control command signature leaked through String")
 	}
 }
 

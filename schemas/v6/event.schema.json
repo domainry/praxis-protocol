@@ -1,0 +1,583 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WorkspaceEventApiSchema",
+  "type": "object",
+  "properties": {
+    "request": {
+      "$ref": "#/$defs/GetWorkspaceEventsRequest"
+    },
+    "response": {
+      "$ref": "#/$defs/WorkspaceEventBatch"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "request",
+    "response"
+  ],
+  "$defs": {
+    "AgentPayload": {
+      "description": "ACP-compatible payload whose body is validated by the ACP schema version in `media_type`.",
+      "type": "object",
+      "properties": {
+        "body": true,
+        "mediaType": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "mediaType",
+        "body"
+      ]
+    },
+    "AgentSessionUpdate": {
+      "type": "object",
+      "properties": {
+        "runId": {
+          "$ref": "#/$defs/RunId"
+        },
+        "update": {
+          "$ref": "#/$defs/AgentPayload"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "runId",
+        "update"
+      ]
+    },
+    "ApprovalId": {
+      "description": "Identity of a multi-device approval request.",
+      "type": "string"
+    },
+    "ApprovalRequest": {
+      "type": "object",
+      "properties": {
+        "approvalId": {
+          "$ref": "#/$defs/ApprovalId"
+        },
+        "description": {
+          "type": "string"
+        },
+        "expiresAt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/UnixMillis"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "requestedAt": {
+          "$ref": "#/$defs/UnixMillis"
+        },
+        "runId": {
+          "$ref": "#/$defs/RunId"
+        },
+        "title": {
+          "type": "string"
+        },
+        "version": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "workspaceId": {
+          "$ref": "#/$defs/WorkspaceId"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "approvalId",
+        "workspaceId",
+        "runId",
+        "title",
+        "description",
+        "requestedAt",
+        "version"
+      ]
+    },
+    "ApprovalResolution": {
+      "type": "object",
+      "properties": {
+        "approvalId": {
+          "$ref": "#/$defs/ApprovalId"
+        },
+        "resolvedAt": {
+          "$ref": "#/$defs/UnixMillis"
+        },
+        "resolvedByDeviceId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DeviceId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "$ref": "#/$defs/ApprovalStatus"
+        },
+        "version": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "approvalId",
+        "status",
+        "resolvedAt",
+        "version"
+      ]
+    },
+    "ApprovalStatus": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "approved",
+        "denied",
+        "expired",
+        "cancelled"
+      ]
+    },
+    "DeviceId": {
+      "description": "Identity of a user device.",
+      "type": "string"
+    },
+    "EventId": {
+      "description": "Globally unique identity of an event.",
+      "type": "string"
+    },
+    "EventSequence": {
+      "description": "Monotonic sequence within one Workspace event log.",
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0
+    },
+    "GetWorkspaceEventsRequest": {
+      "type": "object",
+      "properties": {
+        "afterSequence": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EventSequence"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "limit": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "workspaceId": {
+          "$ref": "#/$defs/WorkspaceId"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "workspaceId",
+        "limit"
+      ]
+    },
+    "Run": {
+      "type": "object",
+      "properties": {
+        "error": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RunError"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "finishedAt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/UnixMillis"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "runId": {
+          "$ref": "#/$defs/RunId"
+        },
+        "sessionId": {
+          "$ref": "#/$defs/SessionId"
+        },
+        "startedAt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/UnixMillis"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "$ref": "#/$defs/RunStatus"
+        },
+        "workspaceId": {
+          "$ref": "#/$defs/WorkspaceId"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "runId",
+        "workspaceId",
+        "sessionId",
+        "status"
+      ]
+    },
+    "RunError": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "retryable": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "message",
+        "retryable"
+      ]
+    },
+    "RunId": {
+      "description": "Identity of a durable Agent execution.",
+      "type": "string"
+    },
+    "RunStatus": {
+      "type": "string",
+      "enum": [
+        "queued",
+        "running",
+        "awaiting_input",
+        "completed",
+        "failed",
+        "cancelled"
+      ]
+    },
+    "RunStatusChanged": {
+      "type": "object",
+      "properties": {
+        "current": {
+          "$ref": "#/$defs/RunStatus"
+        },
+        "error": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RunError"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "previous": {
+          "$ref": "#/$defs/RunStatus"
+        },
+        "runId": {
+          "$ref": "#/$defs/RunId"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "runId",
+        "previous",
+        "current"
+      ]
+    },
+    "RuntimeId": {
+      "description": "Identity of one disposable user Runtime instance.",
+      "type": "string"
+    },
+    "RuntimeStatus": {
+      "type": "string",
+      "enum": [
+        "requested",
+        "creating",
+        "starting",
+        "ready",
+        "stopping",
+        "stopped",
+        "failed",
+        "deleting"
+      ]
+    },
+    "RuntimeStatusChanged": {
+      "type": "object",
+      "properties": {
+        "current": {
+          "$ref": "#/$defs/RuntimeStatus"
+        },
+        "previous": {
+          "$ref": "#/$defs/RuntimeStatus"
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "runtimeId": {
+          "$ref": "#/$defs/RuntimeId"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "runtimeId",
+        "previous",
+        "current"
+      ]
+    },
+    "SessionId": {
+      "description": "Identity of an Agent conversation inside a Workspace.",
+      "type": "string"
+    },
+    "UnixMillis": {
+      "description": "Milliseconds since the Unix epoch.",
+      "type": "integer",
+      "format": "int64"
+    },
+    "WorkspaceEvent": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "$ref": "#/$defs/WorkspaceEventData"
+        },
+        "eventId": {
+          "$ref": "#/$defs/EventId"
+        },
+        "occurredAt": {
+          "$ref": "#/$defs/UnixMillis"
+        },
+        "sequence": {
+          "$ref": "#/$defs/EventSequence"
+        },
+        "sessionId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SessionId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "workspaceId": {
+          "$ref": "#/$defs/WorkspaceId"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "eventId",
+        "workspaceId",
+        "sequence",
+        "occurredAt",
+        "data"
+      ]
+    },
+    "WorkspaceEventBatch": {
+      "type": "object",
+      "properties": {
+        "events": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/WorkspaceEvent"
+          }
+        },
+        "hasMore": {
+          "type": "boolean"
+        },
+        "lastSequence": {
+          "$ref": "#/$defs/EventSequence"
+        },
+        "workspaceId": {
+          "$ref": "#/$defs/WorkspaceId"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "workspaceId",
+        "events",
+        "lastSequence",
+        "hasMore"
+      ]
+    },
+    "WorkspaceEventData": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "event": {
+              "type": "string",
+              "const": "workspace_status_changed"
+            },
+            "payload": {
+              "$ref": "#/$defs/WorkspaceStatusChanged"
+            }
+          },
+          "required": [
+            "event",
+            "payload"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "event": {
+              "type": "string",
+              "const": "runtime_status_changed"
+            },
+            "payload": {
+              "$ref": "#/$defs/RuntimeStatusChanged"
+            }
+          },
+          "required": [
+            "event",
+            "payload"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "event": {
+              "type": "string",
+              "const": "run_created"
+            },
+            "payload": {
+              "$ref": "#/$defs/Run"
+            }
+          },
+          "required": [
+            "event",
+            "payload"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "event": {
+              "type": "string",
+              "const": "run_status_changed"
+            },
+            "payload": {
+              "$ref": "#/$defs/RunStatusChanged"
+            }
+          },
+          "required": [
+            "event",
+            "payload"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "event": {
+              "type": "string",
+              "const": "agent_session_update"
+            },
+            "payload": {
+              "$ref": "#/$defs/AgentSessionUpdate"
+            }
+          },
+          "required": [
+            "event",
+            "payload"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "event": {
+              "type": "string",
+              "const": "approval_requested"
+            },
+            "payload": {
+              "$ref": "#/$defs/ApprovalRequest"
+            }
+          },
+          "required": [
+            "event",
+            "payload"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "event": {
+              "type": "string",
+              "const": "approval_resolved"
+            },
+            "payload": {
+              "$ref": "#/$defs/ApprovalResolution"
+            }
+          },
+          "required": [
+            "event",
+            "payload"
+          ]
+        }
+      ]
+    },
+    "WorkspaceId": {
+      "description": "Stable identity of a logical code workspace inside a user Runtime.",
+      "type": "string"
+    },
+    "WorkspaceStatus": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "starting",
+        "ready",
+        "stopping",
+        "stopped",
+        "sleeping",
+        "unavailable",
+        "failed",
+        "deleting"
+      ]
+    },
+    "WorkspaceStatusChanged": {
+      "type": "object",
+      "properties": {
+        "current": {
+          "$ref": "#/$defs/WorkspaceStatus"
+        },
+        "previous": {
+          "$ref": "#/$defs/WorkspaceStatus"
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "previous",
+        "current"
+      ]
+    }
+  }
+}

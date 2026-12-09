@@ -33,7 +33,7 @@ pub use workspace::*;
 pub use workspace_io::*;
 
 pub const PROTOCOL_VERSION: &str = env!("CARGO_PKG_VERSION");
-pub const PROTOCOL_MAJOR: u16 = 5;
+pub const PROTOCOL_MAJOR: u16 = 6;
 pub const PROTOCOL_MINOR: u16 = 0;
 pub const PROTOCOL_PATCH: u16 = 0;
 pub const RUNTIME_WORKSPACES_PATH: &str = "/workspaces";

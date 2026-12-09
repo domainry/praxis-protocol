@@ -1,0 +1,1669 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "NodeApiSchema",
+  "type": "object",
+  "properties": {
+    "heartbeatRequest": {
+      "$ref": "#/$defs/NodeHeartbeatRequest"
+    },
+    "heartbeatResponse": {
+      "$ref": "#/$defs/NodeHeartbeatResponse"
+    },
+    "registrationRequest": {
+      "$ref": "#/$defs/RegisterNodeRequest"
+    },
+    "registrationResponse": {
+      "$ref": "#/$defs/RegisterNodeResponse"
+    }
+  },
+  "required": [
+    "registrationRequest",
+    "registrationResponse",
+    "heartbeatRequest",
+    "heartbeatResponse"
+  ],
+  "$defs": {
+    "AbortMigrationCommand": {
+      "type": "object",
+      "properties": {
+        "commandId": {
+          "$ref": "#/$defs/CommandId"
+        },
+        "migrationId": {
+          "$ref": "#/$defs/MigrationId"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "commandId",
+        "migrationId",
+        "reason"
+      ]
+    },
+    "CommandId": {
+      "description": "Idempotency identity of a lifecycle command.",
+      "type": "string"
+    },
+    "ConnectRelayCommand": {
+      "type": "object",
+      "properties": {
+        "access": {
+          "$ref": "#/$defs/RelayNodeTunnelAccess"
+        },
+        "commandId": {
+          "$ref": "#/$defs/CommandId"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "commandId",
+        "access"
+      ]
+    },
+    "ControlCommandAuthentication": {
+      "type": "object",
+      "properties": {
+        "expiresAt": {
+          "$ref": "#/$defs/UnixMillis"
+        },
+        "issuedAt": {
+          "$ref": "#/$defs/UnixMillis"
+        },
+        "keyId": {
+          "type": "string"
+        },
+        "signature": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "keyId",
+        "issuedAt",
+        "expiresAt",
+        "signature"
+      ]
+    },
+    "CpuArchitecture": {
+      "type": "string",
+      "enum": [
+        "aarch64",
+        "x86_64"
+      ]
+    },
+    "CreateRuntimeCommand": {
+      "type": "object",
+      "properties": {
+        "commandId": {
+          "$ref": "#/$defs/CommandId"
+        },
+        "lease": {
+          "$ref": "#/$defs/RuntimeLease"
+        },
+        "spec": {
+          "$ref": "#/$defs/RuntimeSpec"
+        }
+      },
+      "required": [
+        "commandId",
+        "spec",
+        "lease"
+      ]
+    },
+    "CreateSnapshotCommand": {
+      "type": "object",
+      "properties": {
+        "checkpoint": {
+          "$ref": "#/$defs/SafeCheckpoint"
+        },
+        "commandId": {
+          "$ref": "#/$defs/CommandId"
+        },
+        "lease": {
+          "$ref": "#/$defs/RuntimeLease"
+        },
+        "snapshotId": {
+          "$ref": "#/$defs/SnapshotId"
+        }
+      },
+      "required": [
+        "commandId",
+        "snapshotId",
+        "lease",
+        "checkpoint"
+      ]
+    },
+    "DeleteRuntimeCommand": {
+      "type": "object",
+      "properties": {
+        "commandId": {
+          "$ref": "#/$defs/CommandId"
+        },
+        "lease": {
+          "$ref": "#/$defs/RuntimeLease"
+        }
+      },
+      "required": [
+        "commandId",
+        "lease"
+      ]
+    },
+    "DeleteSnapshotCommand": {
+      "type": "object",
+      "properties": {
+        "commandId": {
+          "$ref": "#/$defs/CommandId"
+        },
+        "snapshotId": {
+          "$ref": "#/$defs/SnapshotId"
+        }
+      },
+      "required": [
+        "commandId",
+        "snapshotId"
+      ]
+    },
+    "DisconnectRelayCommand": {
+      "type": "object",
+      "properties": {
+        "commandId": {
+          "$ref": "#/$defs/CommandId"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "scope": {
+          "$ref": "#/$defs/RelayRouteScope"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "commandId",
+        "scope",
+        "reason"
+      ]
+    },
+    "InspectRuntimeCommand": {
+      "type": "object",
+      "properties": {
+        "commandId": {
+          "$ref": "#/$defs/CommandId"
+        },
+        "runtimeId": {
+          "$ref": "#/$defs/RuntimeId"
+        }
+      },
+      "required": [
+        "commandId",
+        "runtimeId"
+      ]
+    },
+    "InspectSnapshotCommand": {
+      "type": "object",
+      "properties": {
+        "commandId": {
+          "$ref": "#/$defs/CommandId"
+        },
+        "snapshotId": {
+          "$ref": "#/$defs/SnapshotId"
+        }
+      },
+      "required": [
+        "commandId",
+        "snapshotId"
+      ]
+    },
+    "LeaseId": {
+      "description": "Identity of a Runtime writer lease.",
+      "type": "string"
+    },
+    "MigrationCommand": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "command": {
+              "type": "string",
+              "const": "prepare"
+            },
+            "params": {
+              "$ref": "#/$defs/PrepareMigrationCommand"
+            }
+          },
+          "required": [
+            "command",
+            "params"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "command": {
+              "type": "string",
+              "const": "restore"
+            },
+            "params": {
+              "$ref": "#/$defs/RestoreMigrationCommand"
+            }
+          },
+          "required": [
+            "command",
+            "params"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "command": {
+              "type": "string",
+              "const": "commit"
+            },
+            "params": {
+              "$ref": "#/$defs/MigrationIdentityCommand"
+            }
+          },
+          "required": [
+            "command",
+            "params"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "command": {
+              "type": "string",
+              "const": "abort"
+            },
+            "params": {
+              "$ref": "#/$defs/AbortMigrationCommand"
+            }
+          },
+          "required": [
+            "command",
+            "params"
+          ]
+        }
+      ]
+    },
+    "MigrationId": {
+      "description": "Identity of a Runtime owner migration attempt.",
+      "type": "string"
+    },
+    "MigrationIdentityCommand": {
+      "type": "object",
+      "properties": {
+        "commandId": {
+          "$ref": "#/$defs/CommandId"
+        },
+        "migrationId": {
+          "$ref": "#/$defs/MigrationId"
+        }
+      },
+      "required": [
+        "commandId",
+        "migrationId"
+      ]
+    },
+    "NodeAuthentication": {
+      "type": "object",
+      "properties": {
+        "issuedAt": {
+          "$ref": "#/$defs/UnixMillis"
+        },
+        "signature": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "issuedAt",
+        "signature"
+      ]
+    },
+    "NodeCapabilities": {
+      "type": "object",
+      "properties": {
+        "architecture": {
+          "$ref": "#/$defs/CpuArchitecture"
+        },
+        "labels": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "maxActiveRuntimes": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "operatingSystem": {
+          "$ref": "#/$defs/OperatingSystem"
+        },
+        "resources": {
+          "$ref": "#/$defs/NodeResources"
+        },
+        "runtimeDrivers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RuntimeDriverKind"
+          }
+        },
+        "supportsDirectConnection": {
+          "type": "boolean"
+        },
+        "supportsEncryptedRelay": {
+          "type": "boolean"
+        },
+        "supportsMigrationSource": {
+          "type": "boolean"
+        },
+        "supportsMigrationTarget": {
+          "type": "boolean"
+        },
+        "supportsPersistentVolumes": {
+          "type": "boolean"
+        },
+        "supportsSnapshots": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "operatingSystem",
+        "architecture",
+        "runtimeDrivers",
+        "resources",
+        "maxActiveRuntimes",
+        "supportsPersistentVolumes",
+        "supportsSnapshots",
+        "supportsMigrationSource",
+        "supportsMigrationTarget",
+        "supportsDirectConnection",
+        "supportsEncryptedRelay",
+        "labels"
+      ]
+    },
+    "NodeCommand": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "command": {
+              "type": "string",
+              "const": "runtime"
+            },
+            "params": {
+              "$ref": "#/$defs/RuntimeLifecycleCommand"
+            }
+          },
+          "required": [
+            "command",
+            "params"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "command": {
+              "type": "string",
+              "const": "connect_relay"
+            },
+            "params": {
+              "$ref": "#/$defs/ConnectRelayCommand"
+            }
+          },
+          "required": [
+            "command",
+            "params"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "command": {
+              "type": "string",
+              "const": "disconnect_relay"
+            },
+            "params": {
+              "$ref": "#/$defs/DisconnectRelayCommand"
+            }
+          },
+          "required": [
+            "command",
+            "params"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "command": {
+              "type": "string",
+              "const": "snapshot"
+            },
+            "params": {
+              "$ref": "#/$defs/SnapshotCommand"
+            }
+          },
+          "required": [
+            "command",
+            "params"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "command": {
+              "type": "string",
+              "const": "migration"
+            },
+            "params": {
+              "$ref": "#/$defs/MigrationCommand"
+            }
+          },
+          "required": [
+            "command",
+            "params"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "command": {
+              "type": "string",
+              "const": "revoke_lease"
+            },
+            "params": {
+              "$ref": "#/$defs/RevokeLeaseCommand"
+            }
+          },
+          "required": [
+            "command",
+            "params"
+          ]
+        }
+      ]
+    },
+    "NodeEnrollmentAuthentication": {
+      "type": "object",
+      "properties": {
+        "issuedAt": {
+          "$ref": "#/$defs/UnixMillis"
+        },
+        "mac": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "issuedAt",
+        "mac"
+      ]
+    },
+    "NodeHeartbeatRequest": {
+      "type": "object",
+      "properties": {
+        "activeLeases": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RuntimeLease"
+          }
+        },
+        "authentication": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NodeAuthentication"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "capabilities": {
+          "$ref": "#/$defs/NodeCapabilities"
+        },
+        "nodeId": {
+          "$ref": "#/$defs/NodeId"
+        },
+        "observedRuntimes": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/RuntimeObservation"
+          }
+        },
+        "observedSnapshots": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Snapshot"
+          }
+        },
+        "sentAt": {
+          "$ref": "#/$defs/UnixMillis"
+        },
+        "sequence": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "status": {
+          "$ref": "#/$defs/NodeStatus"
+        }
+      },
+      "required": [
+        "nodeId",
+        "sequence",
+        "status",
+        "capabilities",
+        "activeLeases",
+        "sentAt"
+      ]
+    },
+    "NodeHeartbeatResponse": {
+      "type": "object",
+      "properties": {
+        "acknowledgedAt": {
+          "$ref": "#/$defs/UnixMillis"
+        },
+        "acknowledgedSequence": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "authentication": {
+          "$ref": "#/$defs/ControlCommandAuthentication"
+        },
+        "commands": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NodeCommand"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "acknowledgedSequence",
+        "acknowledgedAt",
+        "commands",
+        "authentication"
+      ]
+    },
+    "NodeId": {
+      "description": "Stable identity of a node daemon installation.",
+      "type": "string"
+    },
+    "NodePlacement": {
+      "description": "Deployment-specific placement data without changing the common capability model.",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "local"
+            },
+            "requiresUserSession": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "kind",
+            "requiresUserSession"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "availabilityZone": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "kind": {
+              "type": "string",
+              "const": "cloud"
+            },
+            "provider": {
+              "type": "string"
+            },
+            "region": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "provider",
+            "region"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "airGapped": {
+              "type": "boolean"
+            },
+            "kind": {
+              "type": "string",
+              "const": "enterprise"
+            },
+            "networkZone": {
+              "type": "string"
+            },
+            "siteId": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "siteId",
+            "networkZone",
+            "airGapped"
+          ]
+        }
+      ]
+    },
+    "NodeResources": {
+      "type": "object",
+      "properties": {
+        "cpuAvailableMillis": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "cpuTotalMillis": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "diskAvailableBytes": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "diskTotalBytes": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "memoryAvailableBytes": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "memoryTotalBytes": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "cpuTotalMillis",
+        "cpuAvailableMillis",
+        "memoryTotalBytes",
+        "memoryAvailableBytes",
+        "diskTotalBytes",
+        "diskAvailableBytes"
+      ]
+    },
+    "NodeStatus": {
+      "type": "string",
+      "enum": [
+        "online",
+        "busy",
+        "sleeping",
+        "offline"
+      ]
+    },
+    "OciImage": {
+      "type": "object",
+      "properties": {
+        "digest": {
+          "type": "string"
+        },
+        "reference": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "reference",
+        "digest"
+      ]
+    },
+    "OperatingSystem": {
+      "type": "string",
+      "enum": [
+        "macos",
+        "linux",
+        "windows"
+      ]
+    },
+    "PrepareMigrationCommand": {
+      "type": "object",
+      "properties": {
+        "checkpoint": {
+          "$ref": "#/$defs/SafeCheckpoint"
+        },
+        "commandId": {
+          "$ref": "#/$defs/CommandId"
+        },
+        "migrationId": {
+          "$ref": "#/$defs/MigrationId"
+        },
+        "snapshotId": {
+          "$ref": "#/$defs/SnapshotId"
+        },
+        "sourceLease": {
+          "$ref": "#/$defs/RuntimeLease"
+        },
+        "targetNodeId": {
+          "$ref": "#/$defs/NodeId"
+        }
+      },
+      "required": [
+        "commandId",
+        "migrationId",
+        "sourceLease",
+        "targetNodeId",
+        "snapshotId",
+        "checkpoint"
+      ]
+    },
+    "ProtocolVersion": {
+      "description": "Semantic version negotiated by protocol peers.",
+      "type": "object",
+      "properties": {
+        "major": {
+          "type": "integer",
+          "format": "uint16",
+          "maximum": 65535,
+          "minimum": 0
+        },
+        "minor": {
+          "type": "integer",
+          "format": "uint16",
+          "maximum": 65535,
+          "minimum": 0
+        },
+        "patch": {
+          "type": "integer",
+          "format": "uint16",
+          "maximum": 65535,
+          "minimum": 0
+        }
+      },
+      "required": [
+        "major",
+        "minor",
+        "patch"
+      ]
+    },
+    "RegisterNodeRequest": {
+      "type": "object",
+      "properties": {
+        "authentication": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NodeAuthentication"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "capabilities": {
+          "$ref": "#/$defs/NodeCapabilities"
+        },
+        "displayName": {
+          "type": "string"
+        },
+        "enrollment": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NodeEnrollmentAuthentication"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "nodeId": {
+          "$ref": "#/$defs/NodeId"
+        },
+        "placement": {
+          "$ref": "#/$defs/NodePlacement"
+        },
+        "protocolVersion": {
+          "$ref": "#/$defs/ProtocolVersion"
+        },
+        "publicKey": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "nodeId",
+        "displayName",
+        "publicKey",
+        "placement",
+        "capabilities",
+        "protocolVersion"
+      ]
+    },
+    "RegisterNodeResponse": {
+      "type": "object",
+      "properties": {
+        "acceptedProtocolVersion": {
+          "$ref": "#/$defs/ProtocolVersion"
+        },
+        "heartbeatIntervalSeconds": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "nodeId": {
+          "$ref": "#/$defs/NodeId"
+        },
+        "registeredAt": {
+          "$ref": "#/$defs/UnixMillis"
+        }
+      },
+      "required": [
+        "nodeId",
+        "heartbeatIntervalSeconds",
+        "acceptedProtocolVersion",
+        "registeredAt"
+      ]
+    },
+    "RelayNodeTunnelAccess": {
+      "type": "object",
+      "properties": {
+        "connectionTicket": {
+          "type": "string"
+        },
+        "endpoint": {
+          "type": "string"
+        },
+        "expiresAt": {
+          "$ref": "#/$defs/UnixMillis"
+        },
+        "scope": {
+          "$ref": "#/$defs/RelayRouteScope"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "endpoint",
+        "connectionTicket",
+        "expiresAt",
+        "scope"
+      ]
+    },
+    "RelayRouteScope": {
+      "type": "object",
+      "properties": {
+        "authorizationRevision": {
+          "type": "string"
+        },
+        "nodeId": {
+          "$ref": "#/$defs/NodeId"
+        },
+        "routeId": {
+          "type": "string"
+        },
+        "runtimeId": {
+          "$ref": "#/$defs/RuntimeId"
+        },
+        "tenantId": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "tenantId",
+        "userId",
+        "runtimeId",
+        "nodeId",
+        "routeId",
+        "authorizationRevision"
+      ]
+    },
+    "RenewRuntimeLeaseCommand": {
+      "type": "object",
+      "properties": {
+        "commandId": {
+          "$ref": "#/$defs/CommandId"
+        },
+        "lease": {
+          "$ref": "#/$defs/RuntimeLease"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "commandId",
+        "lease"
+      ]
+    },
+    "RestoreMigrationCommand": {
+      "type": "object",
+      "properties": {
+        "commandId": {
+          "$ref": "#/$defs/CommandId"
+        },
+        "migrationId": {
+          "$ref": "#/$defs/MigrationId"
+        },
+        "snapshotId": {
+          "$ref": "#/$defs/SnapshotId"
+        },
+        "targetLease": {
+          "$ref": "#/$defs/RuntimeLease"
+        }
+      },
+      "required": [
+        "commandId",
+        "migrationId",
+        "snapshotId",
+        "targetLease"
+      ]
+    },
+    "RevokeLeaseCommand": {
+      "type": "object",
+      "properties": {
+        "commandId": {
+          "$ref": "#/$defs/CommandId"
+        },
+        "lease": {
+          "$ref": "#/$defs/RuntimeLease"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "commandId",
+        "lease",
+        "reason"
+      ]
+    },
+    "Runtime": {
+      "type": "object",
+      "properties": {
+        "createdAt": {
+          "$ref": "#/$defs/UnixMillis"
+        },
+        "lease": {
+          "$ref": "#/$defs/RuntimeLease"
+        },
+        "nodeId": {
+          "$ref": "#/$defs/NodeId"
+        },
+        "runtimeId": {
+          "$ref": "#/$defs/RuntimeId"
+        },
+        "runtimeOwnerKey": {
+          "$ref": "#/$defs/RuntimeOwnerKey"
+        },
+        "spec": {
+          "$ref": "#/$defs/RuntimeSpec"
+        },
+        "status": {
+          "$ref": "#/$defs/RuntimeStatus"
+        },
+        "updatedAt": {
+          "$ref": "#/$defs/UnixMillis"
+        }
+      },
+      "required": [
+        "runtimeId",
+        "runtimeOwnerKey",
+        "nodeId",
+        "spec",
+        "status",
+        "lease",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RuntimeAccess": {
+      "type": "object",
+      "properties": {
+        "expiresAt": {
+          "$ref": "#/$defs/UnixMillis"
+        },
+        "token": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "token",
+        "expiresAt"
+      ]
+    },
+    "RuntimeDriverKind": {
+      "type": "string",
+      "enum": [
+        "docker"
+      ]
+    },
+    "RuntimeId": {
+      "description": "Identity of one disposable user Runtime instance.",
+      "type": "string"
+    },
+    "RuntimeIdentityBootstrap": {
+      "description": "One-time credential used by a Runtime to exchange its own ephemeral public key\nfor a user-scoped DPoP principal. The private key is created inside the Runtime\nand is never part of this protocol.",
+      "type": "object",
+      "properties": {
+        "audience": {
+          "type": "string"
+        },
+        "bootstrapId": {
+          "type": "string"
+        },
+        "bootstrapSecret": {
+          "type": "string"
+        },
+        "executionProfile": {
+          "type": "string"
+        },
+        "expiresAt": {
+          "$ref": "#/$defs/UnixMillis"
+        },
+        "identityEndpoint": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "identityEndpoint",
+        "bootstrapId",
+        "bootstrapSecret",
+        "audience",
+        "executionProfile",
+        "expiresAt"
+      ]
+    },
+    "RuntimeLaunchReceipt": {
+      "description": "Node-attested, low-sensitivity facts obtained from the running workload.\nThe receipt is covered by the Node heartbeat signature and never carries\ncredentials, endpoints, prompts, source code, or user-authored content.",
+      "type": "object",
+      "properties": {
+        "driver": {
+          "$ref": "#/$defs/RuntimeDriverKind"
+        },
+        "fencingToken": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "imageDigest": {
+          "type": "string"
+        },
+        "launchedAt": {
+          "$ref": "#/$defs/UnixMillis"
+        },
+        "networkId": {
+          "type": "string"
+        },
+        "networkPolicyRevision": {
+          "type": "string"
+        },
+        "nodeId": {
+          "$ref": "#/$defs/NodeId"
+        },
+        "runtimeId": {
+          "$ref": "#/$defs/RuntimeId"
+        },
+        "securityProfileRevision": {
+          "type": "string"
+        },
+        "volumeId": {
+          "type": "string"
+        },
+        "workloadId": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "runtimeId",
+        "nodeId",
+        "driver",
+        "imageDigest",
+        "securityProfileRevision",
+        "networkPolicyRevision",
+        "fencingToken",
+        "workloadId",
+        "volumeId",
+        "networkId",
+        "launchedAt"
+      ]
+    },
+    "RuntimeLease": {
+      "description": "Exclusive writer lease. Nodes must reject a command whose fencing token is stale.",
+      "type": "object",
+      "properties": {
+        "expiresAt": {
+          "$ref": "#/$defs/UnixMillis"
+        },
+        "fencingToken": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "issuedAt": {
+          "$ref": "#/$defs/UnixMillis"
+        },
+        "leaseId": {
+          "$ref": "#/$defs/LeaseId"
+        },
+        "nodeId": {
+          "$ref": "#/$defs/NodeId"
+        },
+        "runtimeId": {
+          "$ref": "#/$defs/RuntimeId"
+        },
+        "runtimeOwnerKey": {
+          "$ref": "#/$defs/RuntimeOwnerKey"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "leaseId",
+        "runtimeOwnerKey",
+        "runtimeId",
+        "nodeId",
+        "fencingToken",
+        "issuedAt",
+        "expiresAt"
+      ]
+    },
+    "RuntimeLifecycleCommand": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "command": {
+              "type": "string",
+              "const": "create"
+            },
+            "params": {
+              "$ref": "#/$defs/CreateRuntimeCommand"
+            }
+          },
+          "required": [
+            "command",
+            "params"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "command": {
+              "type": "string",
+              "const": "start"
+            },
+            "params": {
+              "$ref": "#/$defs/StartRuntimeCommand"
+            }
+          },
+          "required": [
+            "command",
+            "params"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "command": {
+              "type": "string",
+              "const": "renew"
+            },
+            "params": {
+              "$ref": "#/$defs/RenewRuntimeLeaseCommand"
+            }
+          },
+          "required": [
+            "command",
+            "params"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "command": {
+              "type": "string",
+              "const": "stop"
+            },
+            "params": {
+              "$ref": "#/$defs/StopRuntimeCommand"
+            }
+          },
+          "required": [
+            "command",
+            "params"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "command": {
+              "type": "string",
+              "const": "delete"
+            },
+            "params": {
+              "$ref": "#/$defs/DeleteRuntimeCommand"
+            }
+          },
+          "required": [
+            "command",
+            "params"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "command": {
+              "type": "string",
+              "const": "inspect"
+            },
+            "params": {
+              "$ref": "#/$defs/InspectRuntimeCommand"
+            }
+          },
+          "required": [
+            "command",
+            "params"
+          ]
+        }
+      ]
+    },
+    "RuntimeObservation": {
+      "type": "object",
+      "properties": {
+        "access": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RuntimeAccess"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "activeRuns": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "default": null,
+          "minimum": 0
+        },
+        "controlAccess": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RuntimeAccess"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "controlEndpoint": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "endpoint": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "launchReceipt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RuntimeLaunchReceipt"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "principalAccess": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RuntimePrincipalAccess"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "runtime": {
+          "$ref": "#/$defs/Runtime"
+        },
+        "safeCheckpoint": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SafeCheckpoint"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "runtime"
+      ]
+    },
+    "RuntimeOwnerKey": {
+      "description": "Opaque stable identity of one tenant/user/execution-profile Runtime owner.",
+      "type": "string"
+    },
+    "RuntimePrincipalAccess": {
+      "description": "Public half of the Runtime principal state reported through Node to Control.\nThe DPoP private key never leaves the Runtime. Possession of this access token\nalone therefore does not authorize a request.",
+      "type": "object",
+      "properties": {
+        "audience": {
+          "type": "string"
+        },
+        "authorizationRevision": {
+          "type": "string"
+        },
+        "dpopAccessToken": {
+          "type": "string"
+        },
+        "executionProfile": {
+          "type": "string"
+        },
+        "expiresAt": {
+          "$ref": "#/$defs/UnixMillis"
+        },
+        "fencingRevision": {
+          "type": "string"
+        },
+        "publicKeyThumbprint": {
+          "type": "string"
+        },
+        "runtimeId": {
+          "$ref": "#/$defs/RuntimeId"
+        },
+        "tenantId": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "dpopAccessToken",
+        "expiresAt",
+        "tenantId",
+        "userId",
+        "runtimeId",
+        "executionProfile",
+        "audience",
+        "fencingRevision",
+        "authorizationRevision",
+        "publicKeyThumbprint"
+      ]
+    },
+    "RuntimeResources": {
+      "type": "object",
+      "properties": {
+        "cpuMillis": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "memoryBytes": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "pidsLimit": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "volumeBytes": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "cpuMillis",
+        "memoryBytes",
+        "volumeBytes",
+        "pidsLimit"
+      ]
+    },
+    "RuntimeSpec": {
+      "description": "Desired runtime configuration. Host paths and Docker socket mounts are deliberately absent.",
+      "type": "object",
+      "properties": {
+        "driver": {
+          "$ref": "#/$defs/RuntimeDriverKind"
+        },
+        "image": {
+          "$ref": "#/$defs/OciImage"
+        },
+        "networkPolicyRevision": {
+          "type": "string"
+        },
+        "resources": {
+          "$ref": "#/$defs/RuntimeResources"
+        },
+        "securityProfileRevision": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "driver",
+        "image",
+        "resources",
+        "securityProfileRevision",
+        "networkPolicyRevision"
+      ]
+    },
+    "RuntimeStatus": {
+      "type": "string",
+      "enum": [
+        "requested",
+        "creating",
+        "starting",
+        "ready",
+        "stopping",
+        "stopped",
+        "failed",
+        "deleting"
+      ]
+    },
+    "SafeCheckpoint": {
+      "type": "object",
+      "properties": {
+        "checkpointId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "$ref": "#/$defs/UnixMillis"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "checkpointId",
+        "createdAt"
+      ]
+    },
+    "Snapshot": {
+      "type": "object",
+      "properties": {
+        "checkpoint": {
+          "$ref": "#/$defs/SafeCheckpoint"
+        },
+        "contentDigest": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "createdAt": {
+          "$ref": "#/$defs/UnixMillis"
+        },
+        "runtimeId": {
+          "$ref": "#/$defs/RuntimeId"
+        },
+        "runtimeOwnerKey": {
+          "$ref": "#/$defs/RuntimeOwnerKey"
+        },
+        "sizeBytes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "minimum": 0
+        },
+        "snapshotId": {
+          "$ref": "#/$defs/SnapshotId"
+        },
+        "sourceNodeId": {
+          "$ref": "#/$defs/NodeId"
+        },
+        "status": {
+          "$ref": "#/$defs/SnapshotStatus"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "snapshotId",
+        "runtimeOwnerKey",
+        "runtimeId",
+        "sourceNodeId",
+        "checkpoint",
+        "status",
+        "createdAt"
+      ]
+    },
+    "SnapshotCommand": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "command": {
+              "type": "string",
+              "const": "create"
+            },
+            "params": {
+              "$ref": "#/$defs/CreateSnapshotCommand"
+            }
+          },
+          "required": [
+            "command",
+            "params"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "command": {
+              "type": "string",
+              "const": "delete"
+            },
+            "params": {
+              "$ref": "#/$defs/DeleteSnapshotCommand"
+            }
+          },
+          "required": [
+            "command",
+            "params"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "command": {
+              "type": "string",
+              "const": "inspect"
+            },
+            "params": {
+              "$ref": "#/$defs/InspectSnapshotCommand"
+            }
+          },
+          "required": [
+            "command",
+            "params"
+          ]
+        }
+      ]
+    },
+    "SnapshotId": {
+      "description": "Identity of an immutable Runtime owner volume snapshot.",
+      "type": "string"
+    },
+    "SnapshotStatus": {
+      "type": "string",
+      "enum": [
+        "creating",
+        "ready",
+        "failed",
+        "deleting",
+        "deleted"
+      ]
+    },
+    "StartRuntimeCommand": {
+      "type": "object",
+      "properties": {
+        "commandId": {
+          "$ref": "#/$defs/CommandId"
+        },
+        "identity": {
+          "$ref": "#/$defs/RuntimeIdentityBootstrap"
+        },
+        "lease": {
+          "$ref": "#/$defs/RuntimeLease"
+        }
+      },
+      "required": [
+        "commandId",
+        "lease",
+        "identity"
+      ]
+    },
+    "StopRuntimeCommand": {
+      "type": "object",
+      "properties": {
+        "commandId": {
+          "$ref": "#/$defs/CommandId"
+        },
+        "lease": {
+          "$ref": "#/$defs/RuntimeLease"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "sleep": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "required": [
+        "commandId",
+        "lease",
+        "reason"
+      ]
+    },
+    "UnixMillis": {
+      "description": "Milliseconds since the Unix epoch.",
+      "type": "integer",
+      "format": "int64"
+    }
+  }
+}

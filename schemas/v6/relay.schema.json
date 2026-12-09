@@ -1,0 +1,437 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RelayApiSchema",
+  "type": "object",
+  "properties": {
+    "clientProxyAccess": {
+      "$ref": "#/$defs/RelayClientProxyAccess"
+    },
+    "connectCommand": {
+      "$ref": "#/$defs/ConnectRelayCommand"
+    },
+    "disconnectCommand": {
+      "$ref": "#/$defs/DisconnectRelayCommand"
+    },
+    "httpStream": {
+      "$ref": "#/$defs/RelayHttpStreamFrame"
+    },
+    "nodeTunnelAccess": {
+      "$ref": "#/$defs/RelayNodeTunnelAccess"
+    },
+    "tunnel": {
+      "$ref": "#/$defs/RelayTunnelMessage"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "nodeTunnelAccess",
+    "clientProxyAccess",
+    "connectCommand",
+    "disconnectCommand",
+    "tunnel",
+    "httpStream"
+  ],
+  "$defs": {
+    "CommandId": {
+      "description": "Idempotency identity of a lifecycle command.",
+      "type": "string"
+    },
+    "ConnectRelayCommand": {
+      "type": "object",
+      "properties": {
+        "access": {
+          "$ref": "#/$defs/RelayNodeTunnelAccess"
+        },
+        "commandId": {
+          "$ref": "#/$defs/CommandId"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "commandId",
+        "access"
+      ]
+    },
+    "DisconnectRelayCommand": {
+      "type": "object",
+      "properties": {
+        "commandId": {
+          "$ref": "#/$defs/CommandId"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "scope": {
+          "$ref": "#/$defs/RelayRouteScope"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "commandId",
+        "scope",
+        "reason"
+      ]
+    },
+    "NodeId": {
+      "description": "Stable identity of a node daemon installation.",
+      "type": "string"
+    },
+    "RelayClientProxyAccess": {
+      "type": "object",
+      "properties": {
+        "connectionTicket": {
+          "type": "string"
+        },
+        "endpoint": {
+          "type": "string"
+        },
+        "expiresAt": {
+          "$ref": "#/$defs/UnixMillis"
+        },
+        "scope": {
+          "$ref": "#/$defs/RelayRouteScope"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "endpoint",
+        "connectionTicket",
+        "expiresAt",
+        "scope"
+      ]
+    },
+    "RelayHttpStreamFrame": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "data": {
+              "type": "object",
+              "properties": {
+                "payload": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "payload"
+              ]
+            },
+            "frame": {
+              "type": "string",
+              "const": "start"
+            }
+          },
+          "required": [
+            "frame",
+            "data"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "data": {
+              "type": "object",
+              "properties": {
+                "payload": {
+                  "type": "string"
+                },
+                "sequence": {
+                  "type": "integer",
+                  "format": "uint64",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "sequence",
+                "payload"
+              ]
+            },
+            "frame": {
+              "type": "string",
+              "const": "chunk"
+            }
+          },
+          "required": [
+            "frame",
+            "data"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "frame": {
+              "type": "string",
+              "const": "end"
+            }
+          },
+          "required": [
+            "frame"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "data": {
+              "type": "object",
+              "properties": {
+                "reason": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "reason"
+              ]
+            },
+            "frame": {
+              "type": "string",
+              "const": "error"
+            }
+          },
+          "required": [
+            "frame",
+            "data"
+          ]
+        }
+      ]
+    },
+    "RelayNodeTunnelAccess": {
+      "type": "object",
+      "properties": {
+        "connectionTicket": {
+          "type": "string"
+        },
+        "endpoint": {
+          "type": "string"
+        },
+        "expiresAt": {
+          "$ref": "#/$defs/UnixMillis"
+        },
+        "scope": {
+          "$ref": "#/$defs/RelayRouteScope"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "endpoint",
+        "connectionTicket",
+        "expiresAt",
+        "scope"
+      ]
+    },
+    "RelayRouteScope": {
+      "type": "object",
+      "properties": {
+        "authorizationRevision": {
+          "type": "string"
+        },
+        "nodeId": {
+          "$ref": "#/$defs/NodeId"
+        },
+        "routeId": {
+          "type": "string"
+        },
+        "runtimeId": {
+          "$ref": "#/$defs/RuntimeId"
+        },
+        "tenantId": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "tenantId",
+        "userId",
+        "runtimeId",
+        "nodeId",
+        "routeId",
+        "authorizationRevision"
+      ]
+    },
+    "RelayTunnelMessage": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "data": {
+              "type": "object",
+              "properties": {
+                "payload": {
+                  "type": "string"
+                },
+                "request_id": {
+                  "type": "string"
+                },
+                "runtime_id": {
+                  "$ref": "#/$defs/RuntimeId"
+                }
+              },
+              "required": [
+                "request_id",
+                "runtime_id",
+                "payload"
+              ]
+            },
+            "message": {
+              "type": "string",
+              "const": "http_request"
+            }
+          },
+          "required": [
+            "message",
+            "data"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "data": {
+              "type": "object",
+              "properties": {
+                "payload": {
+                  "type": "string"
+                },
+                "request_id": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "request_id",
+                "payload"
+              ]
+            },
+            "message": {
+              "type": "string",
+              "const": "http_response_start"
+            }
+          },
+          "required": [
+            "message",
+            "data"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "data": {
+              "type": "object",
+              "properties": {
+                "payload": {
+                  "type": "string"
+                },
+                "request_id": {
+                  "type": "string"
+                },
+                "sequence": {
+                  "type": "integer",
+                  "format": "uint64",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "request_id",
+                "sequence",
+                "payload"
+              ]
+            },
+            "message": {
+              "type": "string",
+              "const": "http_response_chunk"
+            }
+          },
+          "required": [
+            "message",
+            "data"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "data": {
+              "type": "object",
+              "properties": {
+                "request_id": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "request_id"
+              ]
+            },
+            "message": {
+              "type": "string",
+              "const": "http_response_end"
+            }
+          },
+          "required": [
+            "message",
+            "data"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "data": {
+              "type": "object",
+              "properties": {
+                "reason": {
+                  "type": "string"
+                },
+                "request_id": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "request_id",
+                "reason"
+              ]
+            },
+            "message": {
+              "type": "string",
+              "const": "http_response_error"
+            }
+          },
+          "required": [
+            "message",
+            "data"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "data": {
+              "type": "object",
+              "properties": {
+                "request_id": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "request_id"
+              ]
+            },
+            "message": {
+              "type": "string",
+              "const": "http_cancel"
+            }
+          },
+          "required": [
+            "message",
+            "data"
+          ]
+        }
+      ]
+    },
+    "RuntimeId": {
+      "description": "Identity of one disposable user Runtime instance.",
+      "type": "string"
+    },
+    "UnixMillis": {
+      "description": "Milliseconds since the Unix epoch.",
+      "type": "integer",
+      "format": "int64"
+    }
+  }
+}
