@@ -263,6 +263,7 @@ pub struct RuntimePrincipalAccess {
     pub runtime_id: RuntimeId,
     pub execution_profile: String,
     pub audience: String,
+    pub fencing_revision: String,
     pub authorization_revision: String,
     pub public_key_thumbprint: String,
 }
@@ -278,6 +279,7 @@ impl fmt::Debug for RuntimePrincipalAccess {
             .field("runtime_id", &self.runtime_id)
             .field("execution_profile", &self.execution_profile)
             .field("audience", &self.audience)
+            .field("fencing_revision", &self.fencing_revision)
             .field("authorization_revision", &self.authorization_revision)
             .field("public_key_thumbprint", &self.public_key_thumbprint)
             .finish()
@@ -505,6 +507,7 @@ mod tests {
             runtime_id: RuntimeId("runtime-1".to_owned()),
             execution_profile: "standard".to_owned(),
             audience: "praxis-runtime".to_owned(),
+            fencing_revision: "fencing-revision-1".to_owned(),
             authorization_revision: "revision-1".to_owned(),
             public_key_thumbprint: "thumbprint-1".to_owned(),
         };

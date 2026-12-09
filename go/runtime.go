@@ -150,13 +150,14 @@ type RuntimePrincipalAccess struct {
 	RuntimeID             RuntimeID  `json:"runtimeId"`
 	ExecutionProfile      string     `json:"executionProfile"`
 	Audience              string     `json:"audience"`
+	FencingRevision       string     `json:"fencingRevision"`
 	AuthorizationRevision string     `json:"authorizationRevision"`
 	PublicKeyThumbprint   string     `json:"publicKeyThumbprint"`
 }
 
 func (value RuntimePrincipalAccess) String() string {
-	return fmt.Sprintf("RuntimePrincipalAccess{dpop_access_token:[redacted], expires_at:%d, tenant_id:%q, user_id:%q, runtime_id:%q, execution_profile:%q, audience:%q, authorization_revision:%q, public_key_thumbprint:%q}",
-		value.ExpiresAt, value.TenantID, value.UserID, value.RuntimeID, value.ExecutionProfile, value.Audience, value.AuthorizationRevision, value.PublicKeyThumbprint)
+	return fmt.Sprintf("RuntimePrincipalAccess{dpop_access_token:[redacted], expires_at:%d, tenant_id:%q, user_id:%q, runtime_id:%q, execution_profile:%q, audience:%q, fencing_revision:%q, authorization_revision:%q, public_key_thumbprint:%q}",
+		value.ExpiresAt, value.TenantID, value.UserID, value.RuntimeID, value.ExecutionProfile, value.Audience, value.FencingRevision, value.AuthorizationRevision, value.PublicKeyThumbprint)
 }
 
 func (value RuntimePrincipalAccess) GoString() string { return value.String() }

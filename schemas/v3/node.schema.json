@@ -1258,6 +1258,9 @@
         "expiresAt": {
           "$ref": "#/$defs/UnixMillis"
         },
+        "fencingRevision": {
+          "type": "string"
+        },
         "publicKeyThumbprint": {
           "type": "string"
         },
@@ -1280,6 +1283,7 @@
         "runtimeId",
         "executionProfile",
         "audience",
+        "fencingRevision",
         "authorizationRevision",
         "publicKeyThumbprint"
       ]

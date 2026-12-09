@@ -3,7 +3,7 @@
 package praxisprotocol
 
 const (
-	ProtocolVersionString   = "3.0.0"
+	ProtocolVersionString   = "3.1.0"
 	ProtocolMajor           = uint16(3)
 	ProtocolMinor           = uint16(0)
 	ProtocolPatch           = uint16(0)

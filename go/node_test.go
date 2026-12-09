@@ -41,7 +41,7 @@ praxis-node-proof-v1
 }
 
 func TestStrictDecodeRejectsUnknownPrincipalFields(t *testing.T) {
-	body := []byte(`{"dpopAccessToken":"token","expiresAt":1700000000000,"tenantId":"tenant-a","userId":"user-a","runtimeId":"runtime-a","executionProfile":"standard","audience":"praxis-runtime","authorizationRevision":"revision-a","publicKeyThumbprint":"thumbprint-a","admin":true}`)
+	body := []byte(`{"dpopAccessToken":"token","expiresAt":1700000000000,"tenantId":"tenant-a","userId":"user-a","runtimeId":"runtime-a","executionProfile":"standard","audience":"praxis-runtime","fencingRevision":"fencing-a","authorizationRevision":"revision-a","publicKeyThumbprint":"thumbprint-a","admin":true}`)
 	var access RuntimePrincipalAccess
 	if err := DecodeStrict(body, &access); err == nil {
 		t.Fatal("unknown principal field accepted")
