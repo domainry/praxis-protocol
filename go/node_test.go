@@ -32,7 +32,7 @@ func TestNodeSigningPayloadUsesRustWireOrderAndDomain(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	expected := `{"nodeId":"node-a","displayName":"Node A","publicKey":"public-key","placement":{"kind":"local","requiresUserSession":false},"capabilities":{"operatingSystem":"linux","architecture":"x86_64","runtimeDrivers":["docker"],"resources":{"cpuTotalMillis":1000,"cpuAvailableMillis":500,"memoryTotalBytes":2048,"memoryAvailableBytes":1024,"diskTotalBytes":4096,"diskAvailableBytes":2048},"maxActiveRuntimes":1,"supportsPersistentVolumes":true,"supportsSnapshots":false,"supportsMigrationSource":false,"supportsMigrationTarget":false,"supportsDirectConnection":false,"supportsEncryptedRelay":false,"labels":{}},"protocolVersion":{"major":4,"minor":0,"patch":0},"enrollment":{"issuedAt":123,"mac":"mac"}}
+	expected := `{"nodeId":"node-a","displayName":"Node A","publicKey":"public-key","placement":{"kind":"local","requiresUserSession":false},"capabilities":{"operatingSystem":"linux","architecture":"x86_64","runtimeDrivers":["docker"],"resources":{"cpuTotalMillis":1000,"cpuAvailableMillis":500,"memoryTotalBytes":2048,"memoryAvailableBytes":1024,"diskTotalBytes":4096,"diskAvailableBytes":2048},"maxActiveRuntimes":1,"supportsPersistentVolumes":true,"supportsSnapshots":false,"supportsMigrationSource":false,"supportsMigrationTarget":false,"supportsDirectConnection":false,"supportsEncryptedRelay":false,"labels":{}},"protocolVersion":{"major":5,"minor":0,"patch":0},"enrollment":{"issuedAt":123,"mac":"mac"}}
 praxis-node-proof-v1
 123`
 	if string(payload) != expected {
@@ -45,6 +45,14 @@ func TestStrictDecodeRejectsUnknownPrincipalFields(t *testing.T) {
 	var access RuntimePrincipalAccess
 	if err := DecodeStrict(body, &access); err == nil {
 		t.Fatal("unknown principal field accepted")
+	}
+}
+
+func TestLaunchReceiptRejectsCredentialOrTenantFields(t *testing.T) {
+	body := []byte(`{"runtimeId":"runtime-a","nodeId":"node-a","driver":"docker","imageDigest":"sha256:approved","securityProfileRevision":"runtime-security-v1","networkPolicyRevision":"runtime-network-v1","fencingToken":7,"workloadId":"workload-a","volumeId":"volume-a","networkId":"network-a","launchedAt":1700000000000,"tenantId":"tenant-a","token":"secret"}`)
+	var receipt RuntimeLaunchReceipt
+	if err := DecodeStrict(body, &receipt); err == nil {
+		t.Fatal("Launch Receipt accepted caller-authored ownership or credential fields")
 	}
 }
 

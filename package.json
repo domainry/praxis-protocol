@@ -1,6 +1,6 @@
 {
   "name": "praxis-protocol-workspace",
-  "version": "4.0.0",
+  "version": "5.0.0",
   "private": true,
   "scripts": {
     "generate": "cargo run --features codegen --bin generate",

@@ -231,6 +231,7 @@ fn typescript() -> String {
         RuntimeInstanceIdentity,
         RuntimeAccess,
         RuntimePrincipalAccess,
+        RuntimeLaunchReceipt,
         RuntimeObservation,
         WorkspaceConnection,
         RuntimeLifecycleCommand,

@@ -1,0 +1,321 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RunApiSchema",
+  "type": "object",
+  "properties": {
+    "command": {
+      "$ref": "#/$defs/RunLifecycleCommand"
+    },
+    "response": {
+      "$ref": "#/$defs/RunCommandResult"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "command",
+    "response"
+  ],
+  "$defs": {
+    "AgentPayload": {
+      "description": "ACP-compatible payload whose body is validated by the ACP schema version in `media_type`.",
+      "type": "object",
+      "properties": {
+        "body": true,
+        "mediaType": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "mediaType",
+        "body"
+      ]
+    },
+    "CommandId": {
+      "description": "Idempotency identity of a lifecycle command.",
+      "type": "string"
+    },
+    "EventSequence": {
+      "description": "Monotonic sequence within one Workspace event log.",
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0
+    },
+    "GetRunRequest": {
+      "type": "object",
+      "properties": {
+        "runId": {
+          "$ref": "#/$defs/RunId"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "runId"
+      ]
+    },
+    "Run": {
+      "type": "object",
+      "properties": {
+        "error": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RunError"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "finishedAt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/UnixMillis"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "runId": {
+          "$ref": "#/$defs/RunId"
+        },
+        "sessionId": {
+          "$ref": "#/$defs/SessionId"
+        },
+        "startedAt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/UnixMillis"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "$ref": "#/$defs/RunStatus"
+        },
+        "workspaceId": {
+          "$ref": "#/$defs/WorkspaceId"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "runId",
+        "workspaceId",
+        "sessionId",
+        "status"
+      ]
+    },
+    "RunCommandResult": {
+      "type": "object",
+      "properties": {
+        "commandId": {
+          "$ref": "#/$defs/CommandId"
+        },
+        "run": {
+          "$ref": "#/$defs/Run"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "commandId",
+        "run"
+      ]
+    },
+    "RunError": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "retryable": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "message",
+        "retryable"
+      ]
+    },
+    "RunId": {
+      "description": "Identity of a durable Agent execution.",
+      "type": "string"
+    },
+    "RunLifecycleCommand": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "command": {
+              "type": "string",
+              "const": "start"
+            },
+            "params": {
+              "$ref": "#/$defs/StartRunCommand"
+            }
+          },
+          "required": [
+            "command",
+            "params"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "command": {
+              "type": "string",
+              "const": "steer"
+            },
+            "params": {
+              "$ref": "#/$defs/SteerRunCommand"
+            }
+          },
+          "required": [
+            "command",
+            "params"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "command": {
+              "type": "string",
+              "const": "stop"
+            },
+            "params": {
+              "$ref": "#/$defs/StopRunCommand"
+            }
+          },
+          "required": [
+            "command",
+            "params"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "command": {
+              "type": "string",
+              "const": "get"
+            },
+            "params": {
+              "$ref": "#/$defs/GetRunRequest"
+            }
+          },
+          "required": [
+            "command",
+            "params"
+          ]
+        }
+      ]
+    },
+    "RunStatus": {
+      "type": "string",
+      "enum": [
+        "queued",
+        "running",
+        "awaiting_input",
+        "completed",
+        "failed",
+        "cancelled"
+      ]
+    },
+    "SessionId": {
+      "description": "Identity of an Agent conversation inside a Workspace.",
+      "type": "string"
+    },
+    "StartRunCommand": {
+      "type": "object",
+      "properties": {
+        "afterEventSequence": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EventSequence"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "commandId": {
+          "$ref": "#/$defs/CommandId"
+        },
+        "input": {
+          "$ref": "#/$defs/AgentPayload"
+        },
+        "runId": {
+          "$ref": "#/$defs/RunId"
+        },
+        "sessionId": {
+          "$ref": "#/$defs/SessionId"
+        },
+        "workspaceId": {
+          "$ref": "#/$defs/WorkspaceId"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "commandId",
+        "runId",
+        "workspaceId",
+        "sessionId",
+        "input"
+      ]
+    },
+    "SteerRunCommand": {
+      "type": "object",
+      "properties": {
+        "commandId": {
+          "$ref": "#/$defs/CommandId"
+        },
+        "input": {
+          "$ref": "#/$defs/AgentPayload"
+        },
+        "runId": {
+          "$ref": "#/$defs/RunId"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "commandId",
+        "runId",
+        "input"
+      ]
+    },
+    "StopRunCommand": {
+      "type": "object",
+      "properties": {
+        "commandId": {
+          "$ref": "#/$defs/CommandId"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "runId": {
+          "$ref": "#/$defs/RunId"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "commandId",
+        "runId",
+        "reason"
+      ]
+    },
+    "UnixMillis": {
+      "description": "Milliseconds since the Unix epoch.",
+      "type": "integer",
+      "format": "int64"
+    },
+    "WorkspaceId": {
+      "description": "Stable identity of a logical code workspace inside a user Runtime.",
+      "type": "string"
+    }
+  }
+}

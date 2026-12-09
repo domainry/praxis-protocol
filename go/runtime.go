@@ -180,9 +180,11 @@ type RuntimeResources struct {
 }
 
 type RuntimeSpec struct {
-	Driver    RuntimeDriverKind `json:"driver"`
-	Image     OCIImage          `json:"image"`
-	Resources RuntimeResources  `json:"resources"`
+	Driver                  RuntimeDriverKind `json:"driver"`
+	Image                   OCIImage          `json:"image"`
+	Resources               RuntimeResources  `json:"resources"`
+	SecurityProfileRevision string            `json:"securityProfileRevision"`
+	NetworkPolicyRevision   string            `json:"networkPolicyRevision"`
 }
 
 type RuntimeProfile struct {
@@ -253,6 +255,20 @@ type RuntimePrincipalAccess struct {
 	PublicKeyThumbprint   string     `json:"publicKeyThumbprint"`
 }
 
+type RuntimeLaunchReceipt struct {
+	RuntimeID               RuntimeID         `json:"runtimeId"`
+	NodeID                  NodeID            `json:"nodeId"`
+	Driver                  RuntimeDriverKind `json:"driver"`
+	ImageDigest             string            `json:"imageDigest"`
+	SecurityProfileRevision string            `json:"securityProfileRevision"`
+	NetworkPolicyRevision   string            `json:"networkPolicyRevision"`
+	FencingToken            uint64            `json:"fencingToken"`
+	WorkloadID              string            `json:"workloadId"`
+	VolumeID                string            `json:"volumeId"`
+	NetworkID               string            `json:"networkId"`
+	LaunchedAt              UnixMillis        `json:"launchedAt"`
+}
+
 func (value RuntimePrincipalAccess) String() string {
 	return fmt.Sprintf("RuntimePrincipalAccess{dpop_access_token:[redacted], expires_at:%d, tenant_id:%q, user_id:%q, runtime_id:%q, execution_profile:%q, audience:%q, fencing_revision:%q, authorization_revision:%q, public_key_thumbprint:%q}",
 		value.ExpiresAt, value.TenantID, value.UserID, value.RuntimeID, value.ExecutionProfile, value.Audience, value.FencingRevision, value.AuthorizationRevision, value.PublicKeyThumbprint)
@@ -262,6 +278,7 @@ func (value RuntimePrincipalAccess) GoString() string { return value.String() }
 
 type RuntimeObservation struct {
 	Runtime         Runtime                 `json:"runtime"`
+	LaunchReceipt   *RuntimeLaunchReceipt   `json:"launchReceipt,omitempty"`
 	Endpoint        *string                 `json:"endpoint"`
 	ControlEndpoint *string                 `json:"controlEndpoint,omitempty"`
 	Access          *RuntimeAccess          `json:"access"`

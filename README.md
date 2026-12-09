@@ -2,7 +2,7 @@
 
 `praxis-protocol` 是 Praxis Coding 跨进程协议的单一事实源。仓库只提供版本化 Rust 类型、JSON Schema、TypeScript 类型、Go Control/Node/Runtime Workspace 消费包和协议检查工具，不实现调度、容器、数据库、认证或 Agent 业务。
 
-## v4 运行模型
+## v5 运行模型
 
 - `RuntimeOwnerKey` 是 Control 为 `tenant + user + execution_profile` 派生的不透明稳定键。Node 只按这个键隔离 Volume、Network、Lease 和 Snapshot，不接收或解释 Tenant/User 明文。
 - 一个 Owner 同一时刻只有一个可写 User Runtime；`RuntimeId` 表示可销毁的物理实例，`RuntimeLease` 使用 fencing token 防止旧 Node 或旧实例继续写入。
@@ -23,15 +23,16 @@
 - Node 生命周期命令只能表达固定 Runtime Spec、Owner Lease 和 Identity Bootstrap；不能表达 HostPath、Privileged、Host Network/PID/IPC、Device 或 Capability。
 - Workspace 文件、Diff、Git、Terminal、Run、Approval 和 Event DTO 始终绑定 `WorkspaceId`；Runtime 生命周期、Volume、Snapshot 和 Migration 始终绑定 `RuntimeOwnerKey`。两种边界不能互换。
 - Node 注册与 Heartbeat 使用 `praxis-node-enrollment-v1` / `praxis-node-proof-v1` 域分离签名载荷；Relay、Runtime 和 Service Principal 使用各自独立 Audience、Type 和 Purpose。
+- Ready Runtime 必须在签名 Heartbeat 内携带 `RuntimeLaunchReceipt`；Receipt 只包含 Docker inspect 得到的 Workload、Owner Volume、隔离 Network、启动时间和批准的 Image/安全/网络修订，不包含 Token、Endpoint、Prompt、代码或用户内容。
 
 ## 单一事实源
 
 Rust 类型是协议源文件：
 
 - `src/*.rs`：公共 Wire Types。
-- `schemas/v4/*.schema.json`：当前 v4 Rust 类型生成的 JSON Schema。
+- `schemas/v5/*.schema.json`：当前 v5 Rust 类型生成的 JSON Schema。
 - `packages/typescript/src/generated.ts`：同源生成的 TypeScript 类型。
-- `go`：独立发布为 `github.com/domainry/praxis-protocol/go/v4` 的 Go Module；版本常量和 Runtime 路径由同一生成入口写入，安全敏感 tagged union 使用私有载荷与严格 JSON 解码，调用方不能构造任意命令字段。
+- `go`：独立发布为 `github.com/domainry/praxis-protocol/go/v5` 的 Go Module；版本常量和 Runtime 路径由同一生成入口写入，安全敏感 tagged union 使用私有载荷与严格 JSON 解码，调用方不能构造任意命令字段。
 
 生成并检查：
 
@@ -43,4 +44,4 @@ cargo clippy --all-targets --all-features -- -D warnings
 cd go && go test ./...
 ```
 
-v4 进一步把 Workspace Execution Route 拆成互斥的 External Agent 与 Native Model 合同，物理删除 Runtime 的 Upstream、Provider Model、任意 Params 与凭据传递面。系统尚未上线，因此仓库不保留 v2/v3 Schema、兼容基线、双读或迁移工具；消费者必须在正式发布后通过包依赖整体切换，不得使用 path dependency、`replace`、vendor 或复制协议源码假接线。
+v5 在 v4 的互斥 Execution Route 基础上，把安全/网络修订纳入 Runtime Spec，并要求 Ready Runtime 交付签名 Launch Receipt。系统尚未上线，因此不做 v4/v5 双读、兼容或迁移；消费者必须通过包依赖整体切换，不得使用 path dependency、`replace`、vendor 或复制协议源码假接线。

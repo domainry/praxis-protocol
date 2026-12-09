@@ -1,6 +1,6 @@
 {
   "name": "@praxis/protocol",
-  "version": "4.0.0",
+  "version": "5.0.0",
   "description": "Versioned wire types for Praxis coding workspaces",
   "license": "Apache-2.0",
   "type": "module",

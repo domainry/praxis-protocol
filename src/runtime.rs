@@ -210,6 +210,8 @@ pub struct RuntimeSpec {
     pub driver: RuntimeDriverKind,
     pub image: OciImage,
     pub resources: RuntimeResources,
+    pub security_profile_revision: String,
+    pub network_policy_revision: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -297,6 +299,26 @@ pub struct RuntimePrincipalAccess {
     pub public_key_thumbprint: String,
 }
 
+/// Node-attested, low-sensitivity facts obtained from the running workload.
+/// The receipt is covered by the Node heartbeat signature and never carries
+/// credentials, endpoints, prompts, source code, or user-authored content.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct RuntimeLaunchReceipt {
+    pub runtime_id: RuntimeId,
+    pub node_id: NodeId,
+    pub driver: RuntimeDriverKind,
+    pub image_digest: String,
+    pub security_profile_revision: String,
+    pub network_policy_revision: String,
+    pub fencing_token: u64,
+    pub workload_id: String,
+    pub volume_id: String,
+    pub network_id: String,
+    pub launched_at: UnixMillis,
+}
+
 impl fmt::Debug for RuntimePrincipalAccess {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter
@@ -320,6 +342,9 @@ impl fmt::Debug for RuntimePrincipalAccess {
 #[serde(rename_all = "camelCase")]
 pub struct RuntimeObservation {
     pub runtime: Runtime,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "codegen", schemars(default))]
+    pub launch_receipt: Option<RuntimeLaunchReceipt>,
     pub endpoint: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "codegen", schemars(default))]

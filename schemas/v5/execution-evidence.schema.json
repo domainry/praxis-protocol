@@ -1,0 +1,195 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ExecutionEvidenceApiSchema",
+  "type": "object",
+  "properties": {
+    "request": {
+      "$ref": "#/$defs/ExecutionEvidenceRequest"
+    },
+    "response": {
+      "$ref": "#/$defs/ExecutionEvidence"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "request",
+    "response"
+  ],
+  "$defs": {
+    "ExecutionEvidence": {
+      "type": "object",
+      "properties": {
+        "contractVersion": {
+          "type": "string"
+        },
+        "observedAt": {
+          "$ref": "#/$defs/UnixMillis"
+        },
+        "pullRequest": {
+          "$ref": "#/$defs/ExecutionPullRequestObservation"
+        },
+        "repository": {
+          "$ref": "#/$defs/ExecutionRepositoryFact"
+        },
+        "runId": {
+          "$ref": "#/$defs/RunId"
+        },
+        "runStatus": {
+          "$ref": "#/$defs/ExecutionRunStatus"
+        },
+        "sessionId": {
+          "$ref": "#/$defs/SessionId"
+        },
+        "workspaceId": {
+          "$ref": "#/$defs/WorkspaceId"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "contractVersion",
+        "workspaceId",
+        "sessionId",
+        "runId",
+        "runStatus",
+        "observedAt",
+        "repository",
+        "pullRequest"
+      ]
+    },
+    "ExecutionEvidenceRequest": {
+      "type": "object",
+      "properties": {
+        "expectedRunId": {
+          "$ref": "#/$defs/RunId"
+        },
+        "sessionId": {
+          "$ref": "#/$defs/SessionId"
+        },
+        "workspaceId": {
+          "$ref": "#/$defs/WorkspaceId"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "workspaceId",
+        "sessionId",
+        "expectedRunId"
+      ]
+    },
+    "ExecutionPullRequestFact": {
+      "type": "object",
+      "properties": {
+        "baseRefName": {
+          "type": "string"
+        },
+        "headRefName": {
+          "type": "string"
+        },
+        "isDraft": {
+          "type": "boolean"
+        },
+        "number": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "state": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "number",
+        "title",
+        "state",
+        "url",
+        "isDraft",
+        "headRefName",
+        "baseRefName"
+      ]
+    },
+    "ExecutionPullRequestObservation": {
+      "type": "object",
+      "properties": {
+        "provider": {
+          "type": "string"
+        },
+        "pullRequest": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ExecutionPullRequestFact"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "provider"
+      ]
+    },
+    "ExecutionRepositoryFact": {
+      "type": "object",
+      "properties": {
+        "branch": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "clean": {
+          "type": "boolean"
+        },
+        "head": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "observedChangeCount": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "clean",
+        "observedChangeCount"
+      ]
+    },
+    "ExecutionRunStatus": {
+      "type": "string",
+      "enum": [
+        "completed",
+        "failed",
+        "cancelled"
+      ]
+    },
+    "RunId": {
+      "description": "Identity of a durable Agent execution.",
+      "type": "string"
+    },
+    "SessionId": {
+      "description": "Identity of an Agent conversation inside a Workspace.",
+      "type": "string"
+    },
+    "UnixMillis": {
+      "description": "Milliseconds since the Unix epoch.",
+      "type": "integer",
+      "format": "int64"
+    },
+    "WorkspaceId": {
+      "description": "Stable identity of a logical code workspace inside a user Runtime.",
+      "type": "string"
+    }
+  }
+}
