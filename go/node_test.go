@@ -1,0 +1,82 @@
+package praxisprotocol
+
+import (
+	"encoding/json"
+	"strings"
+	"testing"
+)
+
+func TestNodeSigningPayloadUsesRustWireOrderAndDomain(t *testing.T) {
+	requiresSession := false
+	request := RegisterNodeRequest{
+		NodeID:      "node-a",
+		DisplayName: "Node A",
+		PublicKey:   "public-key",
+		Placement: NodePlacement{
+			Kind: "local", RequiresUserSession: &requiresSession,
+		},
+		Capabilities: NodeCapabilities{
+			OperatingSystem: OperatingSystemLinux, Architecture: CPUArchitectureX8664,
+			RuntimeDrivers: []RuntimeDriverKind{RuntimeDriverDocker},
+			Resources: NodeResources{
+				CPUTotalMillis: 1000, CPUAvailableMillis: 500, MemoryTotalBytes: 2048,
+				MemoryAvailableBytes: 1024, DiskTotalBytes: 4096, DiskAvailableBytes: 2048,
+			},
+			MaxActiveRuntimes: 1, SupportsPersistentVolumes: true, Labels: map[string]string{},
+		},
+		ProtocolVersion: CurrentProtocolVersion(),
+		Authentication:  &NodeAuthentication{IssuedAt: 123, Signature: "signature"},
+		Enrollment:      &NodeEnrollmentAuthentication{IssuedAt: 123, MAC: "mac"},
+	}
+	payload, err := RegisterNodeSigningPayload(request, 123)
+	if err != nil {
+		t.Fatal(err)
+	}
+	expected := `{"nodeId":"node-a","displayName":"Node A","publicKey":"public-key","placement":{"kind":"local","requiresUserSession":false},"capabilities":{"operatingSystem":"linux","architecture":"x86_64","runtimeDrivers":["docker"],"resources":{"cpuTotalMillis":1000,"cpuAvailableMillis":500,"memoryTotalBytes":2048,"memoryAvailableBytes":1024,"diskTotalBytes":4096,"diskAvailableBytes":2048},"maxActiveRuntimes":1,"supportsPersistentVolumes":true,"supportsSnapshots":false,"supportsMigrationSource":false,"supportsMigrationTarget":false,"supportsDirectConnection":false,"supportsEncryptedRelay":false,"labels":{}},"protocolVersion":{"major":3,"minor":0,"patch":0},"enrollment":{"issuedAt":123,"mac":"mac"}}
+praxis-node-proof-v1
+123`
+	if string(payload) != expected {
+		t.Fatalf("payload mismatch\nwant: %s\n got: %s", expected, payload)
+	}
+}
+
+func TestStrictDecodeRejectsUnknownPrincipalFields(t *testing.T) {
+	body := []byte(`{"dpopAccessToken":"token","expiresAt":1700000000000,"tenantId":"tenant-a","userId":"user-a","runtimeId":"runtime-a","executionProfile":"standard","audience":"praxis-runtime","authorizationRevision":"revision-a","publicKeyThumbprint":"thumbprint-a","admin":true}`)
+	var access RuntimePrincipalAccess
+	if err := DecodeStrict(body, &access); err == nil {
+		t.Fatal("unknown principal field accepted")
+	}
+}
+
+func TestSensitiveValuesAreRedacted(t *testing.T) {
+	principal := RuntimePrincipalAccess{DPoPAccessToken: "runtime-token", RuntimeID: "runtime-a"}
+	bootstrap := RuntimeBootstrap{AccessSecret: "runtime-secret", Identity: RuntimeIdentityBootstrap{BootstrapSecret: "bootstrap-secret"}}
+	for _, value := range []string{principal.String(), bootstrap.String()} {
+		for _, forbidden := range []string{"runtime-token", "runtime-secret", "bootstrap-secret"} {
+			if strings.Contains(value, forbidden) {
+				t.Fatalf("sensitive value leaked by formatter: %s", value)
+			}
+		}
+	}
+}
+
+func TestWorkspaceCommandHasTypedTaggedShape(t *testing.T) {
+	command := NewEnsureRuntimeWorkspaceCommand(EnsureRuntimeWorkspaceCommand{
+		CommandID: "command-a", WorkspaceID: "workspace-a", PolicyRevision: "revision-a",
+		Policy: RuntimeWorkspacePolicy{
+			CodingAgent: RuntimeCodingAgentRoute{Provider: "codex", Mode: CodingAgentApprove},
+			Model:       RuntimeModelRoute{RouteRevision: "route-a", ModelID: "model-a", Provider: "openai", ProviderModel: "gpt", Params: map[string]json.RawMessage{}},
+		},
+	})
+	body, err := json.Marshal(command)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var decoded RuntimeWorkspaceCommand
+	if err := DecodeStrict(body, &decoded); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(body), "tenant") || strings.Contains(string(body), "secret") {
+		t.Fatalf("workspace command contains forbidden ownership or credential data: %s", body)
+	}
+}

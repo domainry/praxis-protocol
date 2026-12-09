@@ -1,6 +1,6 @@
 # praxis-protocol
 
-`praxis-protocol` 是 Praxis Coding 跨进程协议的单一事实源。仓库只提供版本化 Rust 类型、JSON Schema、TypeScript 类型和协议检查工具，不实现调度、容器、数据库、认证或 Agent 业务。
+`praxis-protocol` 是 Praxis Coding 跨进程协议的单一事实源。仓库只提供版本化 Rust 类型、JSON Schema、TypeScript 类型、Go Control/Node/Runtime Workspace 消费包和协议检查工具，不实现调度、容器、数据库、认证或 Agent 业务。
 
 ## v3 运行模型
 
@@ -31,6 +31,7 @@ Rust 类型是协议源文件：
 - `src/*.rs`：公共 Wire Types。
 - `schemas/v3/*.schema.json`：当前 v3 Rust 类型生成的 JSON Schema。
 - `packages/typescript/src/generated.ts`：同源生成的 TypeScript 类型。
+- `go`：独立发布为 `github.com/domainry/praxis-protocol/go/v3` 的 Go Module；版本常量和 Runtime 路径由同一生成入口写入，安全敏感 tagged union 使用私有载荷与严格 JSON 解码，调用方不能构造任意命令字段。
 
 生成并检查：
 
@@ -39,6 +40,7 @@ cargo run --features codegen --bin generate
 cargo run --features codegen --bin generate -- --check
 cargo test --all-targets --all-features
 cargo clippy --all-targets --all-features -- -D warnings
+cd go && go test ./...
 ```
 
 v3 是“一用户一个 Runtime、多个 Workspace”造成的主版本破坏性变化。系统尚未上线，因此仓库不保留 v2 Schema、兼容基线、双读或迁移工具；消费者必须在正式发布后通过包依赖整体切换，不得使用 path dependency、`replace`、vendor 或复制协议源码假接线。

@@ -1,0 +1,172 @@
+package praxisprotocol
+
+import (
+	"encoding/json"
+	"strconv"
+)
+
+type OperatingSystem string
+
+const (
+	OperatingSystemMacOS   OperatingSystem = "macos"
+	OperatingSystemLinux   OperatingSystem = "linux"
+	OperatingSystemWindows OperatingSystem = "windows"
+)
+
+type CPUArchitecture string
+
+const (
+	CPUArchitectureAArch64 CPUArchitecture = "aarch64"
+	CPUArchitectureX8664   CPUArchitecture = "x86_64"
+)
+
+type NodeStatus string
+
+const (
+	NodeOnline   NodeStatus = "online"
+	NodeBusy     NodeStatus = "busy"
+	NodeSleeping NodeStatus = "sleeping"
+	NodeOffline  NodeStatus = "offline"
+)
+
+type NodePlacement struct {
+	Kind                string  `json:"kind"`
+	RequiresUserSession *bool   `json:"requiresUserSession,omitempty"`
+	Provider            string  `json:"provider,omitempty"`
+	Region              string  `json:"region,omitempty"`
+	AvailabilityZone    *string `json:"availabilityZone,omitempty"`
+	SiteID              string  `json:"siteId,omitempty"`
+	NetworkZone         string  `json:"networkZone,omitempty"`
+	AirGapped           *bool   `json:"airGapped,omitempty"`
+}
+
+type NodeResources struct {
+	CPUTotalMillis       uint64 `json:"cpuTotalMillis"`
+	CPUAvailableMillis   uint64 `json:"cpuAvailableMillis"`
+	MemoryTotalBytes     uint64 `json:"memoryTotalBytes"`
+	MemoryAvailableBytes uint64 `json:"memoryAvailableBytes"`
+	DiskTotalBytes       uint64 `json:"diskTotalBytes"`
+	DiskAvailableBytes   uint64 `json:"diskAvailableBytes"`
+}
+
+type NodeCapabilities struct {
+	OperatingSystem           OperatingSystem     `json:"operatingSystem"`
+	Architecture              CPUArchitecture     `json:"architecture"`
+	RuntimeDrivers            []RuntimeDriverKind `json:"runtimeDrivers"`
+	Resources                 NodeResources       `json:"resources"`
+	MaxActiveRuntimes         uint32              `json:"maxActiveRuntimes"`
+	SupportsPersistentVolumes bool                `json:"supportsPersistentVolumes"`
+	SupportsSnapshots         bool                `json:"supportsSnapshots"`
+	SupportsMigrationSource   bool                `json:"supportsMigrationSource"`
+	SupportsMigrationTarget   bool                `json:"supportsMigrationTarget"`
+	SupportsDirectConnection  bool                `json:"supportsDirectConnection"`
+	SupportsEncryptedRelay    bool                `json:"supportsEncryptedRelay"`
+	Labels                    map[string]string   `json:"labels"`
+}
+
+type NodeAuthentication struct {
+	IssuedAt  UnixMillis `json:"issuedAt"`
+	Signature string     `json:"signature"`
+}
+
+type NodeEnrollmentAuthentication struct {
+	IssuedAt UnixMillis `json:"issuedAt"`
+	MAC      string     `json:"mac"`
+}
+
+type RegisterNodeRequest struct {
+	NodeID          NodeID                        `json:"nodeId"`
+	DisplayName     string                        `json:"displayName"`
+	PublicKey       string                        `json:"publicKey"`
+	Placement       NodePlacement                 `json:"placement"`
+	Capabilities    NodeCapabilities              `json:"capabilities"`
+	ProtocolVersion ProtocolVersion               `json:"protocolVersion"`
+	Authentication  *NodeAuthentication           `json:"authentication,omitempty"`
+	Enrollment      *NodeEnrollmentAuthentication `json:"enrollment,omitempty"`
+}
+
+type RegisterNodeResponse struct {
+	NodeID                   NodeID          `json:"nodeId"`
+	HeartbeatIntervalSeconds uint32          `json:"heartbeatIntervalSeconds"`
+	AcceptedProtocolVersion  ProtocolVersion `json:"acceptedProtocolVersion"`
+	RegisteredAt             UnixMillis      `json:"registeredAt"`
+}
+
+type NodeHeartbeatRequest struct {
+	NodeID            NodeID               `json:"nodeId"`
+	Sequence          uint64               `json:"sequence"`
+	Status            NodeStatus           `json:"status"`
+	Capabilities      NodeCapabilities     `json:"capabilities"`
+	ActiveLeases      []RuntimeLease       `json:"activeLeases"`
+	ObservedRuntimes  []RuntimeObservation `json:"observedRuntimes"`
+	ObservedSnapshots []Snapshot           `json:"observedSnapshots"`
+	SentAt            UnixMillis           `json:"sentAt"`
+	Authentication    *NodeAuthentication  `json:"authentication,omitempty"`
+}
+
+func RegisterNodeSigningPayload(request RegisterNodeRequest, issuedAt UnixMillis) ([]byte, error) {
+	request.Authentication = nil
+	payload, err := json.Marshal(request)
+	if err != nil {
+		return nil, err
+	}
+	return appendProof(payload, "praxis-node-proof-v1", issuedAt), nil
+}
+
+func RegisterNodeEnrollmentPayload(request RegisterNodeRequest, issuedAt UnixMillis) ([]byte, error) {
+	request.Authentication = nil
+	request.Enrollment = nil
+	payload, err := json.Marshal(request)
+	if err != nil {
+		return nil, err
+	}
+	return appendProof(payload, "praxis-node-enrollment-v1", issuedAt), nil
+}
+
+func NodeHeartbeatSigningPayload(request NodeHeartbeatRequest, issuedAt UnixMillis) ([]byte, error) {
+	request.Authentication = nil
+	payload, err := json.Marshal(request)
+	if err != nil {
+		return nil, err
+	}
+	return appendProof(payload, "praxis-node-proof-v1", issuedAt), nil
+}
+
+func appendProof(payload []byte, domain string, issuedAt UnixMillis) []byte {
+	payload = append(payload, '\n')
+	payload = append(payload, domain...)
+	payload = append(payload, '\n')
+	return strconv.AppendInt(payload, int64(issuedAt), 10)
+}
+
+type NodeCommand struct {
+	command string
+	params  any
+}
+
+func NewRuntimeNodeCommand(value RuntimeLifecycleCommand) NodeCommand {
+	return NodeCommand{command: "runtime", params: value}
+}
+
+func (value NodeCommand) MarshalJSON() ([]byte, error) {
+	return marshalTagged(value.command, value.params)
+}
+
+func (value *NodeCommand) UnmarshalJSON(data []byte) error {
+	command, raw, err := decodeTagged(data)
+	if err != nil || command != "runtime" {
+		return ErrInvalidWireValue
+	}
+	var runtime RuntimeLifecycleCommand
+	if err := DecodeStrict(raw, &runtime); err != nil {
+		return err
+	}
+	value.command, value.params = command, runtime
+	return nil
+}
+
+type NodeHeartbeatResponse struct {
+	AcknowledgedSequence uint64        `json:"acknowledgedSequence"`
+	AcknowledgedAt       UnixMillis    `json:"acknowledgedAt"`
+	Commands             []NodeCommand `json:"commands"`
+}
