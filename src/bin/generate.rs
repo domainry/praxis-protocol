@@ -232,6 +232,7 @@ fn typescript() -> String {
         RuntimeLifecycleCommand,
         CreateRuntimeCommand,
         StartRuntimeCommand,
+        RenewRuntimeLeaseCommand,
         StopRuntimeCommand,
         DeleteRuntimeCommand,
         InspectRuntimeCommand,

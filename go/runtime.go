@@ -215,6 +215,15 @@ func NewStartRuntimeCommand(value StartRuntimeCommand) RuntimeLifecycleCommand {
 	return RuntimeLifecycleCommand{command: "start", params: value}
 }
 
+type RenewRuntimeLeaseCommand struct {
+	CommandID CommandID    `json:"commandId"`
+	Lease     RuntimeLease `json:"lease"`
+}
+
+func NewRenewRuntimeLeaseCommand(value RenewRuntimeLeaseCommand) RuntimeLifecycleCommand {
+	return RuntimeLifecycleCommand{command: "renew", params: value}
+}
+
 func NewStopRuntimeCommand(value StopRuntimeCommand) RuntimeLifecycleCommand {
 	return RuntimeLifecycleCommand{command: "stop", params: value}
 }
@@ -242,6 +251,8 @@ func (value *RuntimeLifecycleCommand) UnmarshalJSON(data []byte) error {
 		params = &CreateRuntimeCommand{}
 	case "start":
 		params = &StartRuntimeCommand{}
+	case "renew":
+		params = &RenewRuntimeLeaseCommand{}
 	case "stop":
 		params = &StopRuntimeCommand{}
 	case "delete":

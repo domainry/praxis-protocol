@@ -331,6 +331,7 @@ pub struct WorkspaceConnection {
 pub enum RuntimeLifecycleCommand {
     Create(CreateRuntimeCommand),
     Start(StartRuntimeCommand),
+    Renew(RenewRuntimeLeaseCommand),
     Stop(StopRuntimeCommand),
     Delete(DeleteRuntimeCommand),
     Inspect(InspectRuntimeCommand),
@@ -352,6 +353,14 @@ pub struct StartRuntimeCommand {
     pub command_id: CommandId,
     pub lease: RuntimeLease,
     pub identity: RuntimeIdentityBootstrap,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct RenewRuntimeLeaseCommand {
+    pub command_id: CommandId,
+    pub lease: RuntimeLease,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

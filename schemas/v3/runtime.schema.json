@@ -172,6 +172,22 @@
         "digest"
       ]
     },
+    "RenewRuntimeLeaseCommand": {
+      "type": "object",
+      "properties": {
+        "commandId": {
+          "$ref": "#/$defs/CommandId"
+        },
+        "lease": {
+          "$ref": "#/$defs/RuntimeLease"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "commandId",
+        "lease"
+      ]
+    },
     "ResolveCodingAgentAuthenticationRequest": {
       "type": "object",
       "properties": {
@@ -351,6 +367,22 @@
             },
             "params": {
               "$ref": "#/$defs/StartRuntimeCommand"
+            }
+          },
+          "required": [
+            "command",
+            "params"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "command": {
+              "type": "string",
+              "const": "renew"
+            },
+            "params": {
+              "$ref": "#/$defs/RenewRuntimeLeaseCommand"
             }
           },
           "required": [
