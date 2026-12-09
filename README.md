@@ -2,14 +2,14 @@
 
 `praxis-protocol` 是 Praxis Coding 跨进程协议的单一事实源。仓库只提供版本化 Rust 类型、JSON Schema、TypeScript 类型、Go Control/Node/Runtime Workspace 消费包和协议检查工具，不实现调度、容器、数据库、认证或 Agent 业务。
 
-## v3 运行模型
+## v4 运行模型
 
 - `RuntimeOwnerKey` 是 Control 为 `tenant + user + execution_profile` 派生的不透明稳定键。Node 只按这个键隔离 Volume、Network、Lease 和 Snapshot，不接收或解释 Tenant/User 明文。
 - 一个 Owner 同一时刻只有一个可写 User Runtime；`RuntimeId` 表示可销毁的物理实例，`RuntimeLease` 使用 fencing token 防止旧 Node 或旧实例继续写入。
 - 一个 User Runtime 可以承载多个 `Workspace`。Workspace 是 `/workspaces` 下的逻辑代码目录、Session 和 Event Log 边界，不再拥有容器、Volume 或 Node Lease。
 - Runtime 启动 Bootstrap 只包含一次性 HTTP Access Secret、Runtime/Owner 身份和一次性 Runtime Identity Bootstrap，不包含 Workspace、Repository、Coding Agent、Model、Guard、Usage、Code Event 或任何 Provider/Git Credential。
 - Runtime Ready 后，Control 通过强类型 `RuntimeWorkspaceCommand::Ensure` 写入某个 Workspace 的非敏感、版本化策略。不同 Workspace 可以使用不同 Coding Agent、Model Route、Repository 和目录配额；请求不能指定宿主机路径。
-- `RuntimeWorkspacePolicy` 只允许无凭据 HTTPS Repository Source 和非敏感 Model Metadata。模型 Provider Token 只能由 Runtime 外的可信 Gateway 使用；私有 Git 必须走独立 Git Broker 的短期仓库能力。
+- `RuntimeWorkspacePolicy` 使用互斥的 External Agent 与 Native Model 合同。External Agent 不依赖 Gateway、Model Connection 或 Secret；Native Model 只携带 Gateway Origin、Route Key/Revision、Invocation Protocol 和非敏感能力，不携带 Upstream、Provider Model、Credential、Pricing、Usage Token 或任意参数字典。模型 Provider Token 只能由 Runtime 外的可信 Gateway 使用；私有 Git 必须走独立 Git Broker 的短期仓库能力。
 - `RuntimeProfile` 由 Control 配置 Runtime CPU、Memory、Owner Volume、PID 和 Idle Timeout。Environment/Workspace 只引用 `execution_profile`，不能自带 Docker 参数、Image、HostPath 或 Docker Socket。
 - Snapshot 和 Migration 作用于整个 Runtime Owner Volume，并绑定 `RuntimeOwnerKey + RuntimeId + SafeCheckpoint`；Workspace 删除只删除自己的目录，不能顺带删除其他 Workspace 或 User Runtime。
 - `SafeCheckpoint` 是 Runtime 在所有 Workspace 都没有活跃 Run、状态已持久化后生成的不透明检查点。Node 不解释 Agent Event Sequence，也不保存 Prompt、代码或工具结果。
@@ -29,9 +29,9 @@
 Rust 类型是协议源文件：
 
 - `src/*.rs`：公共 Wire Types。
-- `schemas/v3/*.schema.json`：当前 v3 Rust 类型生成的 JSON Schema。
+- `schemas/v4/*.schema.json`：当前 v4 Rust 类型生成的 JSON Schema。
 - `packages/typescript/src/generated.ts`：同源生成的 TypeScript 类型。
-- `go`：独立发布为 `github.com/domainry/praxis-protocol/go/v3` 的 Go Module；版本常量和 Runtime 路径由同一生成入口写入，安全敏感 tagged union 使用私有载荷与严格 JSON 解码，调用方不能构造任意命令字段。
+- `go`：独立发布为 `github.com/domainry/praxis-protocol/go/v4` 的 Go Module；版本常量和 Runtime 路径由同一生成入口写入，安全敏感 tagged union 使用私有载荷与严格 JSON 解码，调用方不能构造任意命令字段。
 
 生成并检查：
 
@@ -43,4 +43,4 @@ cargo clippy --all-targets --all-features -- -D warnings
 cd go && go test ./...
 ```
 
-v3 是“一用户一个 Runtime、多个 Workspace”造成的主版本破坏性变化。系统尚未上线，因此仓库不保留 v2 Schema、兼容基线、双读或迁移工具；消费者必须在正式发布后通过包依赖整体切换，不得使用 path dependency、`replace`、vendor 或复制协议源码假接线。
+v4 进一步把 Workspace Execution Route 拆成互斥的 External Agent 与 Native Model 合同，物理删除 Runtime 的 Upstream、Provider Model、任意 Params 与凭据传递面。系统尚未上线，因此仓库不保留 v2/v3 Schema、兼容基线、双读或迁移工具；消费者必须在正式发布后通过包依赖整体切换，不得使用 path dependency、`replace`、vendor 或复制协议源码假接线。

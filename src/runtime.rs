@@ -1,7 +1,5 @@
 use crate::{CommandId, LeaseId, NodeId, RuntimeId, RuntimeOwnerKey, UnixMillis, WorkspaceId};
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
-use std::collections::BTreeMap;
 use std::fmt;
 
 pub const RUNTIME_BOOTSTRAP_VERSION: u16 = 14;
@@ -12,20 +10,6 @@ pub const RUNTIME_BOOTSTRAP_VERSION: u16 = 14;
 pub struct RuntimeRepositorySource {
     pub clone_url: String,
     pub revision: Option<String>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct RuntimeModelRoute {
-    pub route_revision: String,
-    pub model_id: String,
-    pub provider: String,
-    pub provider_model: String,
-    #[serde(default)]
-    #[cfg_attr(feature = "codegen", schemars(default))]
-    #[cfg_attr(feature = "codegen", ts(type = "{ [key: string]: any }"))]
-    pub params: BTreeMap<String, Value>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -43,6 +27,44 @@ pub enum CodingAgentMode {
 pub struct RuntimeCodingAgentRoute {
     pub provider: String,
     pub mode: CodingAgentMode,
+    pub model: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
+#[serde(rename_all = "snake_case")]
+pub enum RuntimeModelInvocationProtocol {
+    OpenAiResponses,
+    OpenAiChatCompletions,
+    AnthropicMessages,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
+#[serde(rename_all = "snake_case")]
+pub enum RuntimeModelCapability {
+    ToolCalling,
+    Vision,
+    Reasoning,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct RuntimeNativeModelRoute {
+    pub gateway_origin: String,
+    pub route_key: String,
+    pub route_revision: String,
+    pub invocation_protocol: RuntimeModelInvocationProtocol,
+    pub capabilities: Vec<RuntimeModelCapability>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
+#[serde(tag = "kind", content = "route", rename_all = "snake_case")]
+pub enum RuntimeExecutionRoute {
+    ExternalAgent(RuntimeCodingAgentRoute),
+    NativeModel(RuntimeNativeModelRoute),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -96,8 +118,7 @@ pub struct ResolveCodingAgentAuthenticationRequest {
 #[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct RuntimeWorkspacePolicy {
-    pub coding_agent: RuntimeCodingAgentRoute,
-    pub model: RuntimeModelRoute,
+    pub execution: RuntimeExecutionRoute,
     pub repository: Option<RuntimeRepositorySource>,
     pub workspace_disk_bytes: u64,
 }
@@ -632,15 +653,11 @@ mod tests {
     }
 
     #[test]
-    fn workspace_policy_rejects_provider_and_repository_credentials() {
-        let policy = serde_json::json!({
-            "codingAgent": { "provider": "codex-acp", "mode": "auto" },
-            "model": {
-                "routeRevision": "route-1",
-                "modelId": "current",
-                "provider": "external_agent",
-                "providerModel": "current",
-                "params": {}
+    fn workspace_policy_separates_external_agent_and_native_model_routes() {
+        let external_agent = serde_json::json!({
+            "execution": {
+                "kind": "external_agent",
+                "route": { "provider": "codex-acp", "mode": "auto", "model": null }
             },
             "repository": {
                 "cloneUrl": "https://example.test/owner/repository.git",
@@ -648,13 +665,29 @@ mod tests {
             },
             "workspaceDiskBytes": 1_000_000
         });
-        assert!(serde_json::from_value::<RuntimeWorkspacePolicy>(policy.clone()).is_ok());
+        assert!(serde_json::from_value::<RuntimeWorkspacePolicy>(external_agent.clone()).is_ok());
 
-        let mut model_secret = policy.clone();
-        model_secret["model"]["secrets"] = serde_json::json!({ "API_KEY": "forbidden" });
-        assert!(serde_json::from_value::<RuntimeWorkspacePolicy>(model_secret).is_err());
+        let native_model = serde_json::json!({
+            "execution": {
+                "kind": "native_model",
+                "route": {
+                    "gatewayOrigin": "https://gateway.example.test",
+                    "routeKey": "coding-primary",
+                    "routeRevision": "route-1",
+                    "invocationProtocol": "open_ai_responses",
+                    "capabilities": ["tool_calling", "vision"]
+                }
+            },
+            "repository": null,
+            "workspaceDiskBytes": 1_000_000
+        });
+        assert!(serde_json::from_value::<RuntimeWorkspacePolicy>(native_model.clone()).is_ok());
 
-        let mut repository_credential = policy;
+        let mut native_secret = native_model;
+        native_secret["execution"]["route"]["credential"] = serde_json::json!("forbidden");
+        assert!(serde_json::from_value::<RuntimeWorkspacePolicy>(native_secret).is_err());
+
+        let mut repository_credential = external_agent;
         repository_credential["repository"]["credential"] = serde_json::json!({
             "username": "user",
             "password": "forbidden"

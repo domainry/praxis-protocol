@@ -1,3 +1,4 @@
 /target/
 /packages/typescript/dist/
+/packages/typescript/node_modules/
 

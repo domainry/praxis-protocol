@@ -32,7 +32,7 @@ func TestNodeSigningPayloadUsesRustWireOrderAndDomain(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	expected := `{"nodeId":"node-a","displayName":"Node A","publicKey":"public-key","placement":{"kind":"local","requiresUserSession":false},"capabilities":{"operatingSystem":"linux","architecture":"x86_64","runtimeDrivers":["docker"],"resources":{"cpuTotalMillis":1000,"cpuAvailableMillis":500,"memoryTotalBytes":2048,"memoryAvailableBytes":1024,"diskTotalBytes":4096,"diskAvailableBytes":2048},"maxActiveRuntimes":1,"supportsPersistentVolumes":true,"supportsSnapshots":false,"supportsMigrationSource":false,"supportsMigrationTarget":false,"supportsDirectConnection":false,"supportsEncryptedRelay":false,"labels":{}},"protocolVersion":{"major":3,"minor":0,"patch":0},"enrollment":{"issuedAt":123,"mac":"mac"}}
+	expected := `{"nodeId":"node-a","displayName":"Node A","publicKey":"public-key","placement":{"kind":"local","requiresUserSession":false},"capabilities":{"operatingSystem":"linux","architecture":"x86_64","runtimeDrivers":["docker"],"resources":{"cpuTotalMillis":1000,"cpuAvailableMillis":500,"memoryTotalBytes":2048,"memoryAvailableBytes":1024,"diskTotalBytes":4096,"diskAvailableBytes":2048},"maxActiveRuntimes":1,"supportsPersistentVolumes":true,"supportsSnapshots":false,"supportsMigrationSource":false,"supportsMigrationTarget":false,"supportsDirectConnection":false,"supportsEncryptedRelay":false,"labels":{}},"protocolVersion":{"major":4,"minor":0,"patch":0},"enrollment":{"issuedAt":123,"mac":"mac"}}
 praxis-node-proof-v1
 123`
 	if string(payload) != expected {
@@ -72,8 +72,7 @@ func TestWorkspaceCommandHasTypedTaggedShape(t *testing.T) {
 	command := NewEnsureRuntimeWorkspaceCommand(EnsureRuntimeWorkspaceCommand{
 		CommandID: "command-a", WorkspaceID: "workspace-a", PolicyRevision: "revision-a",
 		Policy: RuntimeWorkspacePolicy{
-			CodingAgent: RuntimeCodingAgentRoute{Provider: "codex", Mode: CodingAgentApprove},
-			Model:       RuntimeModelRoute{RouteRevision: "route-a", ModelID: "model-a", Provider: "openai", ProviderModel: "gpt", Params: map[string]json.RawMessage{}},
+			Execution: NewRuntimeExternalAgentRoute(RuntimeCodingAgentRoute{Provider: "codex", Mode: CodingAgentApprove}),
 		},
 	})
 	body, err := json.Marshal(command)

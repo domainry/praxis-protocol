@@ -77,6 +77,12 @@
         "mode": {
           "$ref": "#/$defs/CodingAgentMode"
         },
+        "model": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "provider": {
           "type": "string"
         }
@@ -87,21 +93,74 @@
         "mode"
       ]
     },
-    "RuntimeModelRoute": {
+    "RuntimeExecutionRoute": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "external_agent"
+            },
+            "route": {
+              "$ref": "#/$defs/RuntimeCodingAgentRoute"
+            }
+          },
+          "required": [
+            "kind",
+            "route"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "native_model"
+            },
+            "route": {
+              "$ref": "#/$defs/RuntimeNativeModelRoute"
+            }
+          },
+          "required": [
+            "kind",
+            "route"
+          ]
+        }
+      ]
+    },
+    "RuntimeModelCapability": {
+      "type": "string",
+      "enum": [
+        "tool_calling",
+        "vision",
+        "reasoning"
+      ]
+    },
+    "RuntimeModelInvocationProtocol": {
+      "type": "string",
+      "enum": [
+        "open_ai_responses",
+        "open_ai_chat_completions",
+        "anthropic_messages"
+      ]
+    },
+    "RuntimeNativeModelRoute": {
       "type": "object",
       "properties": {
-        "modelId": {
+        "capabilities": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RuntimeModelCapability"
+          }
+        },
+        "gatewayOrigin": {
           "type": "string"
         },
-        "params": {
-          "type": "object",
-          "additionalProperties": true,
-          "default": {}
+        "invocationProtocol": {
+          "$ref": "#/$defs/RuntimeModelInvocationProtocol"
         },
-        "provider": {
-          "type": "string"
-        },
-        "providerModel": {
+        "routeKey": {
           "type": "string"
         },
         "routeRevision": {
@@ -110,10 +169,11 @@
       },
       "additionalProperties": false,
       "required": [
+        "gatewayOrigin",
+        "routeKey",
         "routeRevision",
-        "modelId",
-        "provider",
-        "providerModel"
+        "invocationProtocol",
+        "capabilities"
       ]
     },
     "RuntimeRepositorySource": {
@@ -265,11 +325,8 @@
     "RuntimeWorkspacePolicy": {
       "type": "object",
       "properties": {
-        "codingAgent": {
-          "$ref": "#/$defs/RuntimeCodingAgentRoute"
-        },
-        "model": {
-          "$ref": "#/$defs/RuntimeModelRoute"
+        "execution": {
+          "$ref": "#/$defs/RuntimeExecutionRoute"
         },
         "repository": {
           "anyOf": [
@@ -289,8 +346,7 @@
       },
       "additionalProperties": false,
       "required": [
-        "codingAgent",
-        "model",
+        "execution",
         "workspaceDiskBytes"
       ]
     },

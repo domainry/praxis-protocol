@@ -10,14 +10,6 @@ type RuntimeRepositorySource struct {
 	Revision *string `json:"revision"`
 }
 
-type RuntimeModelRoute struct {
-	RouteRevision string                     `json:"routeRevision"`
-	ModelID       string                     `json:"modelId"`
-	Provider      string                     `json:"provider"`
-	ProviderModel string                     `json:"providerModel"`
-	Params        map[string]json.RawMessage `json:"params"`
-}
-
 type CodingAgentMode string
 
 const (
@@ -29,11 +21,112 @@ const (
 type RuntimeCodingAgentRoute struct {
 	Provider string          `json:"provider"`
 	Mode     CodingAgentMode `json:"mode"`
+	Model    *string         `json:"model"`
+}
+
+type RuntimeModelInvocationProtocol string
+
+const (
+	RuntimeModelOpenAIResponses       RuntimeModelInvocationProtocol = "open_ai_responses"
+	RuntimeModelOpenAIChatCompletions RuntimeModelInvocationProtocol = "open_ai_chat_completions"
+	RuntimeModelAnthropicMessages     RuntimeModelInvocationProtocol = "anthropic_messages"
+)
+
+type RuntimeModelCapability string
+
+const (
+	RuntimeModelToolCalling RuntimeModelCapability = "tool_calling"
+	RuntimeModelVision      RuntimeModelCapability = "vision"
+	RuntimeModelReasoning   RuntimeModelCapability = "reasoning"
+)
+
+type RuntimeNativeModelRoute struct {
+	GatewayOrigin      string                         `json:"gatewayOrigin"`
+	RouteKey           string                         `json:"routeKey"`
+	RouteRevision      string                         `json:"routeRevision"`
+	InvocationProtocol RuntimeModelInvocationProtocol `json:"invocationProtocol"`
+	Capabilities       []RuntimeModelCapability       `json:"capabilities"`
+}
+
+type RuntimeExecutionRoute struct {
+	kind          string
+	externalAgent *RuntimeCodingAgentRoute
+	nativeModel   *RuntimeNativeModelRoute
+}
+
+func NewRuntimeExternalAgentRoute(route RuntimeCodingAgentRoute) RuntimeExecutionRoute {
+	return RuntimeExecutionRoute{kind: "external_agent", externalAgent: &route}
+}
+
+func NewRuntimeNativeModelRoute(route RuntimeNativeModelRoute) RuntimeExecutionRoute {
+	return RuntimeExecutionRoute{kind: "native_model", nativeModel: &route}
+}
+
+func (value RuntimeExecutionRoute) ExternalAgent() (RuntimeCodingAgentRoute, bool) {
+	if value.kind != "external_agent" || value.externalAgent == nil {
+		return RuntimeCodingAgentRoute{}, false
+	}
+	return *value.externalAgent, true
+}
+
+func (value RuntimeExecutionRoute) NativeModel() (RuntimeNativeModelRoute, bool) {
+	if value.kind != "native_model" || value.nativeModel == nil {
+		return RuntimeNativeModelRoute{}, false
+	}
+	return *value.nativeModel, true
+}
+
+func (value RuntimeExecutionRoute) MarshalJSON() ([]byte, error) {
+	var route any
+	switch value.kind {
+	case "external_agent":
+		if value.externalAgent == nil || value.nativeModel != nil {
+			return nil, fmt.Errorf("invalid external Agent execution route")
+		}
+		route = value.externalAgent
+	case "native_model":
+		if value.nativeModel == nil || value.externalAgent != nil {
+			return nil, fmt.Errorf("invalid native Model execution route")
+		}
+		route = value.nativeModel
+	default:
+		return nil, fmt.Errorf("invalid Runtime execution route kind")
+	}
+	return json.Marshal(struct {
+		Kind  string `json:"kind"`
+		Route any    `json:"route"`
+	}{Kind: value.kind, Route: route})
+}
+
+func (value *RuntimeExecutionRoute) UnmarshalJSON(data []byte) error {
+	var envelope struct {
+		Kind  string          `json:"kind"`
+		Route json.RawMessage `json:"route"`
+	}
+	if err := DecodeStrict(data, &envelope); err != nil {
+		return err
+	}
+	switch envelope.Kind {
+	case "external_agent":
+		var route RuntimeCodingAgentRoute
+		if err := DecodeStrict(envelope.Route, &route); err != nil {
+			return err
+		}
+		*value = NewRuntimeExternalAgentRoute(route)
+	case "native_model":
+		var route RuntimeNativeModelRoute
+		if err := DecodeStrict(envelope.Route, &route); err != nil {
+			return err
+		}
+		*value = NewRuntimeNativeModelRoute(route)
+	default:
+		return fmt.Errorf("invalid Runtime execution route kind")
+	}
+	return nil
 }
 
 type RuntimeWorkspacePolicy struct {
-	CodingAgent        RuntimeCodingAgentRoute  `json:"codingAgent"`
-	Model              RuntimeModelRoute        `json:"model"`
+	Execution          RuntimeExecutionRoute    `json:"execution"`
 	Repository         *RuntimeRepositorySource `json:"repository"`
 	WorkspaceDiskBytes uint64                   `json:"workspaceDiskBytes"`
 }
