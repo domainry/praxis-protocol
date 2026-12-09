@@ -1,5 +1,10 @@
 package praxisprotocol
 
+import (
+	"fmt"
+	"strconv"
+)
+
 type SafeCheckpoint struct {
 	CheckpointID string     `json:"checkpointId"`
 	CreatedAt    UnixMillis `json:"createdAt"`
@@ -45,7 +50,16 @@ type ArtifactUploadCapability struct {
 }
 
 func (value ArtifactUploadCapability) String() string {
-	return "ArtifactUploadCapability{upload_id:" + value.UploadID + ", bearer_token:[redacted]}"
+	return "ArtifactUploadCapability{upload_id:" + strconv.Quote(value.UploadID) + ", bearer_token:[redacted], purpose:" +
+		strconv.Quote(string(value.Purpose)) + ", runtime_id:" + strconv.Quote(string(value.RuntimeID)) + ", snapshot_id:" +
+		strconv.Quote(string(value.SnapshotID)) + ", node_id:" + strconv.Quote(string(value.NodeID)) + ", max_bytes:" +
+		strconv.FormatUint(value.MaxBytes, 10) + ", expires_at:" + strconv.FormatInt(int64(value.ExpiresAt), 10) + "}"
+}
+
+func (value ArtifactUploadCapability) GoString() string { return value.String() }
+
+func (value ArtifactUploadCapability) Format(state fmt.State, _ rune) {
+	_, _ = state.Write([]byte(value.String()))
 }
 
 type ArtifactUploadReceipt struct {
