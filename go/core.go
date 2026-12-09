@@ -19,8 +19,27 @@ type SnapshotID string
 type MigrationID string
 type CommandID string
 type LeaseID string
+type RepositoryBindingID string
+type EnvironmentID string
 type EventSequence uint64
 type UnixMillis int64
+
+type RejectionCode string
+
+const (
+	RejectionInvalidState   RejectionCode = "invalid_state"
+	RejectionStaleLease     RejectionCode = "stale_lease"
+	RejectionAlreadyHandled RejectionCode = "already_handled"
+	RejectionNotFound       RejectionCode = "not_found"
+	RejectionUnsupported    RejectionCode = "unsupported"
+	RejectionConflict       RejectionCode = "conflict"
+)
+
+type CommandRejection struct {
+	CommandID CommandID     `json:"commandId"`
+	Code      RejectionCode `json:"code"`
+	Message   string        `json:"message"`
+}
 
 type ProtocolVersion struct {
 	Major uint16 `json:"major"`
