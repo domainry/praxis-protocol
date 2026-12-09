@@ -72,7 +72,7 @@ export type StopConversationRunRequest = { commandId: CommandId, reason: string,
 
 export type ConversationRunAccepted = { workspaceId: WorkspaceId, sessionId: SessionId, runId: RunId, messageId: string, };
 
-export type RuntimeErrorCode = "invalid_request" | "unauthorized" | "forbidden" | "not_found" | "conflict" | "payload_too_large" | "timeout" | "admission_unavailable" | "upstream_unavailable" | "internal";
+export type RuntimeErrorCode = "invalid_request" | "unauthorized" | "forbidden" | "not_found" | "conflict" | "conversation_revision_conflict" | "payload_too_large" | "timeout" | "admission_unavailable" | "upstream_unavailable" | "internal";
 
 export type RuntimeErrorResponse = { code: RuntimeErrorCode, message: string, retryable: boolean, };
 

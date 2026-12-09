@@ -144,6 +144,7 @@ pub enum RuntimeErrorCode {
     Forbidden,
     NotFound,
     Conflict,
+    ConversationRevisionConflict,
     PayloadTooLarge,
     Timeout,
     AdmissionUnavailable,

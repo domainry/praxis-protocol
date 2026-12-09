@@ -152,16 +152,17 @@ type ConversationRunAccepted struct {
 type RuntimeErrorCode string
 
 const (
-	RuntimeErrorInvalidRequest       RuntimeErrorCode = "invalid_request"
-	RuntimeErrorUnauthorized         RuntimeErrorCode = "unauthorized"
-	RuntimeErrorForbidden            RuntimeErrorCode = "forbidden"
-	RuntimeErrorNotFound             RuntimeErrorCode = "not_found"
-	RuntimeErrorConflict             RuntimeErrorCode = "conflict"
-	RuntimeErrorPayloadTooLarge      RuntimeErrorCode = "payload_too_large"
-	RuntimeErrorTimeout              RuntimeErrorCode = "timeout"
-	RuntimeErrorAdmissionUnavailable RuntimeErrorCode = "admission_unavailable"
-	RuntimeErrorUpstreamUnavailable  RuntimeErrorCode = "upstream_unavailable"
-	RuntimeErrorInternal             RuntimeErrorCode = "internal"
+	RuntimeErrorInvalidRequest               RuntimeErrorCode = "invalid_request"
+	RuntimeErrorUnauthorized                 RuntimeErrorCode = "unauthorized"
+	RuntimeErrorForbidden                    RuntimeErrorCode = "forbidden"
+	RuntimeErrorNotFound                     RuntimeErrorCode = "not_found"
+	RuntimeErrorConflict                     RuntimeErrorCode = "conflict"
+	RuntimeErrorConversationRevisionConflict RuntimeErrorCode = "conversation_revision_conflict"
+	RuntimeErrorPayloadTooLarge              RuntimeErrorCode = "payload_too_large"
+	RuntimeErrorTimeout                      RuntimeErrorCode = "timeout"
+	RuntimeErrorAdmissionUnavailable         RuntimeErrorCode = "admission_unavailable"
+	RuntimeErrorUpstreamUnavailable          RuntimeErrorCode = "upstream_unavailable"
+	RuntimeErrorInternal                     RuntimeErrorCode = "internal"
 )
 
 type RuntimeErrorResponse struct {

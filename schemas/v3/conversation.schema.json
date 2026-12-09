@@ -373,6 +373,7 @@
         "forbidden",
         "not_found",
         "conflict",
+        "conversation_revision_conflict",
         "payload_too_large",
         "timeout",
         "admission_unavailable",
