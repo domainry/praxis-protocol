@@ -1,0 +1,287 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ApprovalApiSchema",
+  "type": "object",
+  "properties": {
+    "request": {
+      "$ref": "#/$defs/ApprovalRequest"
+    },
+    "resolveCommand": {
+      "$ref": "#/$defs/ResolveApprovalCommand"
+    },
+    "resolveResult": {
+      "$ref": "#/$defs/ResolveApprovalResult"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "request",
+    "resolveCommand",
+    "resolveResult"
+  ],
+  "$defs": {
+    "ApprovalConflict": {
+      "type": "object",
+      "properties": {
+        "approvalId": {
+          "$ref": "#/$defs/ApprovalId"
+        },
+        "currentStatus": {
+          "$ref": "#/$defs/ApprovalStatus"
+        },
+        "currentVersion": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "approvalId",
+        "currentStatus",
+        "currentVersion"
+      ]
+    },
+    "ApprovalDecision": {
+      "type": "string",
+      "enum": [
+        "approve",
+        "deny"
+      ]
+    },
+    "ApprovalId": {
+      "description": "Identity of a multi-device approval request.",
+      "type": "string"
+    },
+    "ApprovalRequest": {
+      "type": "object",
+      "properties": {
+        "approvalId": {
+          "$ref": "#/$defs/ApprovalId"
+        },
+        "description": {
+          "type": "string"
+        },
+        "expiresAt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/UnixMillis"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "requestedAt": {
+          "$ref": "#/$defs/UnixMillis"
+        },
+        "runId": {
+          "$ref": "#/$defs/RunId"
+        },
+        "title": {
+          "type": "string"
+        },
+        "version": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "workspaceId": {
+          "$ref": "#/$defs/WorkspaceId"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "approvalId",
+        "workspaceId",
+        "runId",
+        "title",
+        "description",
+        "requestedAt",
+        "version"
+      ]
+    },
+    "ApprovalResolution": {
+      "type": "object",
+      "properties": {
+        "approvalId": {
+          "$ref": "#/$defs/ApprovalId"
+        },
+        "resolvedAt": {
+          "$ref": "#/$defs/UnixMillis"
+        },
+        "resolvedByDeviceId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DeviceId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "$ref": "#/$defs/ApprovalStatus"
+        },
+        "version": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "approvalId",
+        "status",
+        "resolvedAt",
+        "version"
+      ]
+    },
+    "ApprovalStatus": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "approved",
+        "denied",
+        "expired",
+        "cancelled"
+      ]
+    },
+    "CommandId": {
+      "description": "Idempotency identity of a lifecycle command.",
+      "type": "string"
+    },
+    "DeviceId": {
+      "description": "Identity of a user device.",
+      "type": "string"
+    },
+    "ResolveApprovalCommand": {
+      "description": "Optimistic version makes the first valid device response the only accepted response.",
+      "type": "object",
+      "properties": {
+        "approvalId": {
+          "$ref": "#/$defs/ApprovalId"
+        },
+        "commandId": {
+          "$ref": "#/$defs/CommandId"
+        },
+        "decision": {
+          "$ref": "#/$defs/ApprovalDecision"
+        },
+        "deviceId": {
+          "$ref": "#/$defs/DeviceId"
+        },
+        "expectedVersion": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "respondedAt": {
+          "$ref": "#/$defs/UnixMillis"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "commandId",
+        "approvalId",
+        "expectedVersion",
+        "deviceId",
+        "decision",
+        "respondedAt"
+      ]
+    },
+    "ResolveApprovalResult": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "outcome": {
+              "type": "string",
+              "const": "accepted"
+            },
+            "resolution": {
+              "$ref": "#/$defs/ApprovalResolution"
+            }
+          },
+          "required": [
+            "outcome",
+            "resolution"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "outcome": {
+              "type": "string",
+              "const": "already_resolved"
+            },
+            "resolution": {
+              "$ref": "#/$defs/ApprovalResolution"
+            }
+          },
+          "required": [
+            "outcome",
+            "resolution"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "outcome": {
+              "type": "string",
+              "const": "expired"
+            },
+            "resolution": {
+              "$ref": "#/$defs/ApprovalResolution"
+            }
+          },
+          "required": [
+            "outcome",
+            "resolution"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "outcome": {
+              "type": "string",
+              "const": "conflict"
+            },
+            "resolution": {
+              "$ref": "#/$defs/ApprovalConflict"
+            }
+          },
+          "required": [
+            "outcome",
+            "resolution"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "outcome": {
+              "type": "string",
+              "const": "not_found"
+            }
+          },
+          "required": [
+            "outcome"
+          ]
+        }
+      ]
+    },
+    "RunId": {
+      "description": "Identity of a durable Agent execution.",
+      "type": "string"
+    },
+    "UnixMillis": {
+      "description": "Milliseconds since the Unix epoch.",
+      "type": "integer",
+      "format": "int64"
+    },
+    "WorkspaceId": {
+      "description": "Stable identity of a logical code workspace inside a user Runtime.",
+      "type": "string"
+    }
+  }
+}

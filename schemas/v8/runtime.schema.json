@@ -1,0 +1,583 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RuntimeApiSchema",
+  "type": "object",
+  "properties": {
+    "codingAgentAuthentication": {
+      "$ref": "#/$defs/CodingAgentAuthentication"
+    },
+    "command": {
+      "$ref": "#/$defs/RuntimeLifecycleCommand"
+    },
+    "identity": {
+      "$ref": "#/$defs/RuntimeInstanceIdentity"
+    },
+    "resolveCodingAgentAuthentication": {
+      "$ref": "#/$defs/ResolveCodingAgentAuthenticationRequest"
+    },
+    "response": {
+      "$ref": "#/$defs/RuntimeCommandResult"
+    }
+  },
+  "required": [
+    "identity",
+    "command",
+    "response",
+    "codingAgentAuthentication",
+    "resolveCodingAgentAuthentication"
+  ],
+  "$defs": {
+    "CodingAgentAuthentication": {
+      "type": "object",
+      "properties": {
+        "challenge": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CodingAgentAuthenticationChallenge"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "error": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "method": {
+          "type": "string"
+        },
+        "provider": {
+          "type": "string"
+        },
+        "state": {
+          "$ref": "#/$defs/CodingAgentAuthenticationState"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "provider",
+        "method",
+        "state"
+      ]
+    },
+    "CodingAgentAuthenticationChallenge": {
+      "type": "object",
+      "properties": {
+        "challengeId": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "challengeId",
+        "url",
+        "message"
+      ]
+    },
+    "CodingAgentAuthenticationDecision": {
+      "type": "string",
+      "enum": [
+        "accept",
+        "cancel"
+      ]
+    },
+    "CodingAgentAuthenticationState": {
+      "type": "string",
+      "enum": [
+        "idle",
+        "authenticating",
+        "awaiting_user",
+        "authenticated",
+        "failed"
+      ]
+    },
+    "CommandId": {
+      "description": "Idempotency identity of a lifecycle command.",
+      "type": "string"
+    },
+    "CreateRuntimeCommand": {
+      "type": "object",
+      "properties": {
+        "commandId": {
+          "$ref": "#/$defs/CommandId"
+        },
+        "lease": {
+          "$ref": "#/$defs/RuntimeLease"
+        },
+        "spec": {
+          "$ref": "#/$defs/RuntimeSpec"
+        }
+      },
+      "required": [
+        "commandId",
+        "spec",
+        "lease"
+      ]
+    },
+    "DeleteRuntimeCommand": {
+      "type": "object",
+      "properties": {
+        "commandId": {
+          "$ref": "#/$defs/CommandId"
+        },
+        "lease": {
+          "$ref": "#/$defs/RuntimeLease"
+        }
+      },
+      "required": [
+        "commandId",
+        "lease"
+      ]
+    },
+    "InspectRuntimeCommand": {
+      "type": "object",
+      "properties": {
+        "commandId": {
+          "$ref": "#/$defs/CommandId"
+        },
+        "runtimeId": {
+          "$ref": "#/$defs/RuntimeId"
+        }
+      },
+      "required": [
+        "commandId",
+        "runtimeId"
+      ]
+    },
+    "LeaseId": {
+      "description": "Identity of a Runtime writer lease.",
+      "type": "string"
+    },
+    "NodeId": {
+      "description": "Stable identity of a node daemon installation.",
+      "type": "string"
+    },
+    "OciImage": {
+      "type": "object",
+      "properties": {
+        "digest": {
+          "type": "string"
+        },
+        "reference": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "reference",
+        "digest"
+      ]
+    },
+    "RenewRuntimeLeaseCommand": {
+      "type": "object",
+      "properties": {
+        "commandId": {
+          "$ref": "#/$defs/CommandId"
+        },
+        "lease": {
+          "$ref": "#/$defs/RuntimeLease"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "commandId",
+        "lease"
+      ]
+    },
+    "ResolveCodingAgentAuthenticationRequest": {
+      "type": "object",
+      "properties": {
+        "challengeId": {
+          "type": "string"
+        },
+        "decision": {
+          "$ref": "#/$defs/CodingAgentAuthenticationDecision"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "challengeId",
+        "decision"
+      ]
+    },
+    "Runtime": {
+      "type": "object",
+      "properties": {
+        "createdAt": {
+          "$ref": "#/$defs/UnixMillis"
+        },
+        "lease": {
+          "$ref": "#/$defs/RuntimeLease"
+        },
+        "nodeId": {
+          "$ref": "#/$defs/NodeId"
+        },
+        "runtimeId": {
+          "$ref": "#/$defs/RuntimeId"
+        },
+        "runtimeOwnerKey": {
+          "$ref": "#/$defs/RuntimeOwnerKey"
+        },
+        "spec": {
+          "$ref": "#/$defs/RuntimeSpec"
+        },
+        "status": {
+          "$ref": "#/$defs/RuntimeStatus"
+        },
+        "updatedAt": {
+          "$ref": "#/$defs/UnixMillis"
+        }
+      },
+      "required": [
+        "runtimeId",
+        "runtimeOwnerKey",
+        "nodeId",
+        "spec",
+        "status",
+        "lease",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RuntimeCommandResult": {
+      "type": "object",
+      "properties": {
+        "commandId": {
+          "$ref": "#/$defs/CommandId"
+        },
+        "runtime": {
+          "$ref": "#/$defs/Runtime"
+        }
+      },
+      "required": [
+        "commandId",
+        "runtime"
+      ]
+    },
+    "RuntimeDriverKind": {
+      "type": "string",
+      "enum": [
+        "docker"
+      ]
+    },
+    "RuntimeId": {
+      "description": "Identity of one disposable user Runtime instance.",
+      "type": "string"
+    },
+    "RuntimeIdentityBootstrap": {
+      "description": "One-time credential used by a Runtime to exchange its own ephemeral public key\nfor a user-scoped DPoP principal. The private key is created inside the Runtime\nand is never part of this protocol.",
+      "type": "object",
+      "properties": {
+        "audience": {
+          "type": "string"
+        },
+        "bootstrapId": {
+          "type": "string"
+        },
+        "bootstrapSecret": {
+          "type": "string"
+        },
+        "executionProfile": {
+          "type": "string"
+        },
+        "expiresAt": {
+          "$ref": "#/$defs/UnixMillis"
+        },
+        "identityEndpoint": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "identityEndpoint",
+        "bootstrapId",
+        "bootstrapSecret",
+        "audience",
+        "executionProfile",
+        "expiresAt"
+      ]
+    },
+    "RuntimeInstanceIdentity": {
+      "type": "object",
+      "properties": {
+        "runtimeId": {
+          "$ref": "#/$defs/RuntimeId"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "runtimeId"
+      ]
+    },
+    "RuntimeLease": {
+      "description": "Exclusive writer lease. Nodes must reject a command whose fencing token is stale.",
+      "type": "object",
+      "properties": {
+        "expiresAt": {
+          "$ref": "#/$defs/UnixMillis"
+        },
+        "fencingToken": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "issuedAt": {
+          "$ref": "#/$defs/UnixMillis"
+        },
+        "leaseId": {
+          "$ref": "#/$defs/LeaseId"
+        },
+        "nodeId": {
+          "$ref": "#/$defs/NodeId"
+        },
+        "runtimeId": {
+          "$ref": "#/$defs/RuntimeId"
+        },
+        "runtimeOwnerKey": {
+          "$ref": "#/$defs/RuntimeOwnerKey"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "leaseId",
+        "runtimeOwnerKey",
+        "runtimeId",
+        "nodeId",
+        "fencingToken",
+        "issuedAt",
+        "expiresAt"
+      ]
+    },
+    "RuntimeLifecycleCommand": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "command": {
+              "type": "string",
+              "const": "create"
+            },
+            "params": {
+              "$ref": "#/$defs/CreateRuntimeCommand"
+            }
+          },
+          "required": [
+            "command",
+            "params"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "command": {
+              "type": "string",
+              "const": "start"
+            },
+            "params": {
+              "$ref": "#/$defs/StartRuntimeCommand"
+            }
+          },
+          "required": [
+            "command",
+            "params"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "command": {
+              "type": "string",
+              "const": "renew"
+            },
+            "params": {
+              "$ref": "#/$defs/RenewRuntimeLeaseCommand"
+            }
+          },
+          "required": [
+            "command",
+            "params"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "command": {
+              "type": "string",
+              "const": "stop"
+            },
+            "params": {
+              "$ref": "#/$defs/StopRuntimeCommand"
+            }
+          },
+          "required": [
+            "command",
+            "params"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "command": {
+              "type": "string",
+              "const": "delete"
+            },
+            "params": {
+              "$ref": "#/$defs/DeleteRuntimeCommand"
+            }
+          },
+          "required": [
+            "command",
+            "params"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "command": {
+              "type": "string",
+              "const": "inspect"
+            },
+            "params": {
+              "$ref": "#/$defs/InspectRuntimeCommand"
+            }
+          },
+          "required": [
+            "command",
+            "params"
+          ]
+        }
+      ]
+    },
+    "RuntimeOwnerKey": {
+      "description": "Opaque stable identity of one tenant/user/execution-profile Runtime owner.",
+      "type": "string"
+    },
+    "RuntimeResources": {
+      "type": "object",
+      "properties": {
+        "cpuMillis": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "memoryBytes": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "pidsLimit": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "volumeBytes": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "cpuMillis",
+        "memoryBytes",
+        "volumeBytes",
+        "pidsLimit"
+      ]
+    },
+    "RuntimeSpec": {
+      "description": "Desired runtime configuration. Host paths and Docker socket mounts are deliberately absent.",
+      "type": "object",
+      "properties": {
+        "driver": {
+          "$ref": "#/$defs/RuntimeDriverKind"
+        },
+        "image": {
+          "$ref": "#/$defs/OciImage"
+        },
+        "networkPolicyRevision": {
+          "type": "string"
+        },
+        "resources": {
+          "$ref": "#/$defs/RuntimeResources"
+        },
+        "securityProfileRevision": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "driver",
+        "image",
+        "resources",
+        "securityProfileRevision",
+        "networkPolicyRevision"
+      ]
+    },
+    "RuntimeStatus": {
+      "type": "string",
+      "enum": [
+        "requested",
+        "creating",
+        "starting",
+        "ready",
+        "stopping",
+        "stopped",
+        "failed",
+        "deleting"
+      ]
+    },
+    "StartRuntimeCommand": {
+      "type": "object",
+      "properties": {
+        "commandId": {
+          "$ref": "#/$defs/CommandId"
+        },
+        "identity": {
+          "$ref": "#/$defs/RuntimeIdentityBootstrap"
+        },
+        "lease": {
+          "$ref": "#/$defs/RuntimeLease"
+        }
+      },
+      "required": [
+        "commandId",
+        "lease",
+        "identity"
+      ]
+    },
+    "StopRuntimeCommand": {
+      "type": "object",
+      "properties": {
+        "commandId": {
+          "$ref": "#/$defs/CommandId"
+        },
+        "lease": {
+          "$ref": "#/$defs/RuntimeLease"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "sleep": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "required": [
+        "commandId",
+        "lease",
+        "reason"
+      ]
+    },
+    "UnixMillis": {
+      "description": "Milliseconds since the Unix epoch.",
+      "type": "integer",
+      "format": "int64"
+    }
+  }
+}

@@ -130,6 +130,7 @@ pub struct WorkspaceServiceLog {
 #[serde(rename_all = "camelCase")]
 pub struct WorkspaceActivity {
     pub active_runs: u32,
+    pub last_activity_at: UnixMillis,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "codegen", schemars(default))]
     pub safe_checkpoint: Option<SafeCheckpoint>,

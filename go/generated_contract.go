@@ -3,8 +3,8 @@
 package praxisprotocol
 
 const (
-	ProtocolVersionString   = "7.0.0"
-	ProtocolMajor           = uint16(7)
+	ProtocolVersionString   = "8.0.0"
+	ProtocolMajor           = uint16(8)
 	ProtocolMinor           = uint16(0)
 	ProtocolPatch           = uint16(0)
 	RuntimeWorkspacesPath   = "/workspaces"

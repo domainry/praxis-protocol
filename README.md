@@ -2,7 +2,7 @@
 
 `praxis-protocol` 是 Praxis Coding 跨进程协议的单一事实源。仓库只提供版本化 Rust 类型、JSON Schema、TypeScript 类型、Go Control/Node/Runtime Workspace 消费包和协议检查工具，不实现调度、容器、数据库、认证或 Agent 业务。
 
-## v7 运行模型
+## v8 运行模型
 
 - `RuntimeOwnerKey` 是 Control 为 `tenant + user + execution_profile` 派生的不透明稳定键。Node 只按这个键隔离 Volume、Network、Lease 和 Snapshot，不接收或解释 Tenant/User 明文。
 - 一个 Owner 同一时刻只有一个可写 User Runtime；`RuntimeId` 表示可销毁的物理实例，`RuntimeLease` 使用 fencing token 防止旧 Node 或旧实例继续写入。
@@ -13,6 +13,7 @@
 - `RuntimeProfile` 由 Control 配置 Runtime CPU、Memory、Owner Volume、PID 和 Idle Timeout。Environment/Workspace 只引用 `execution_profile`，不能自带 Docker 参数、Image、HostPath 或 Docker Socket。
 - Snapshot 和 Migration 作用于整个 Runtime Owner Volume，并绑定 `RuntimeOwnerKey + RuntimeId + SafeCheckpoint`；Workspace 删除只删除自己的目录，不能顺带删除其他 Workspace 或 User Runtime。
 - `SafeCheckpoint` 是 Runtime 在所有 Workspace 都没有活跃 Run、状态已持久化后生成的不透明检查点。Node 不解释 Agent Event Sequence，也不保存 Prompt、代码或工具结果。
+- `WorkspaceActivity` 必须返回 Runtime 持久化的 `lastActivityAt`。Control 只能在 `activeRuns == 0` 且该时间超过配置的 `idleTimeout` 后关停 Runtime，不能用 Control 数据库更新时间或查询时间猜测用户活动。
 - Relay 使用 Identity 签发的互斥 Connection Ticket；Node Tunnel 与 Client Proxy 绑定 Tenant、User、Node、Runtime、Route、Authorization Revision、Purpose 和短 TTL。协议没有 Node 级共享 Relay HMAC。
 - Runtime Principal 使用 DPoP；Runtime 私钥在容器内生成且永不进入协议、日志、环境变量或用户 Volume。Token/Bootstrap 的 `Debug` 实现固定脱敏。
 - Control 下发给 Node 的整份 Heartbeat Response 使用独立 Ed25519 Command Key 签名，精确绑定目标 Node、Heartbeat Sequence、短有效期和全部强类型命令。Node 在递增本地序号或执行任何 Runtime/Relay/Snapshot 指令前离线验签；Enrollment HMAC 和 Node Heartbeat Key 不能代替 Control Command Key。
@@ -31,9 +32,9 @@
 Rust 类型是协议源文件：
 
 - `src/*.rs`：公共 Wire Types。
-- `schemas/v7/*.schema.json`：当前 v7 Rust 类型生成的 JSON Schema。
+- `schemas/v8/*.schema.json`：当前 v8 Rust 类型生成的 JSON Schema。
 - `packages/typescript/src/generated.ts`：同源生成的 TypeScript 类型。
-- `go`：独立发布为 `github.com/domainry/praxis-protocol/go/v7` 的 Go Module；版本常量和 Runtime 路径由同一生成入口写入，安全敏感 tagged union 使用私有载荷与严格 JSON 解码，调用方不能构造任意命令字段。
+- `go`：独立发布为 `github.com/domainry/praxis-protocol/go/v8` 的 Go Module；版本常量和 Runtime 路径由同一生成入口写入，安全敏感 tagged union 使用私有载荷与严格 JSON 解码，调用方不能构造任意命令字段。
 
 生成并检查：
 
@@ -45,4 +46,4 @@ cargo clippy --all-targets --all-features -- -D warnings
 cd go && go test ./...
 ```
 
-v7 删除 Runtime 的上游 `cloneUrl` 和 Workspace 创建中的原始 Repository URL，只允许 Control 通过 Repository Binding 下发无凭据 Broker Route。系统尚未上线，因此不做 v6/v7 双读、兼容或迁移；消费者必须通过包依赖整体切换，不得使用 path dependency、`replace`、vendor 或复制协议源码假接线。
+v8 为 Runtime Activity 增加必填、可持久化验证的最后活动时间，用于安全的空闲关停。系统尚未上线，因此不做 v7/v8 双读、兼容或迁移；消费者必须通过包依赖整体切换，不得使用 path dependency、`replace`、vendor 或复制协议源码假接线。
