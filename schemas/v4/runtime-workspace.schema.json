@@ -160,6 +160,9 @@
         "invocationProtocol": {
           "$ref": "#/$defs/RuntimeModelInvocationProtocol"
         },
+        "mode": {
+          "$ref": "#/$defs/CodingAgentMode"
+        },
         "routeKey": {
           "type": "string"
         },
@@ -173,7 +176,8 @@
         "routeKey",
         "routeRevision",
         "invocationProtocol",
-        "capabilities"
+        "capabilities",
+        "mode"
       ]
     },
     "RuntimeRepositorySource": {

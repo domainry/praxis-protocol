@@ -46,6 +46,7 @@ type RuntimeNativeModelRoute struct {
 	RouteRevision      string                         `json:"routeRevision"`
 	InvocationProtocol RuntimeModelInvocationProtocol `json:"invocationProtocol"`
 	Capabilities       []RuntimeModelCapability       `json:"capabilities"`
+	Mode               CodingAgentMode                `json:"mode"`
 }
 
 type RuntimeExecutionRoute struct {

@@ -194,7 +194,7 @@ export type RuntimeModelInvocationProtocol = "open_ai_responses" | "open_ai_chat
 
 export type RuntimeModelCapability = "tool_calling" | "vision" | "reasoning";
 
-export type RuntimeNativeModelRoute = { gatewayOrigin: string, routeKey: string, routeRevision: string, invocationProtocol: RuntimeModelInvocationProtocol, capabilities: Array<RuntimeModelCapability>, };
+export type RuntimeNativeModelRoute = { gatewayOrigin: string, routeKey: string, routeRevision: string, invocationProtocol: RuntimeModelInvocationProtocol, capabilities: Array<RuntimeModelCapability>, mode: CodingAgentMode, };
 
 export type RuntimeExecutionRoute = { "kind": "external_agent", "route": RuntimeCodingAgentRoute } | { "kind": "native_model", "route": RuntimeNativeModelRoute };
 

@@ -57,6 +57,7 @@ pub struct RuntimeNativeModelRoute {
     pub route_revision: String,
     pub invocation_protocol: RuntimeModelInvocationProtocol,
     pub capabilities: Vec<RuntimeModelCapability>,
+    pub mode: CodingAgentMode,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -675,7 +676,8 @@ mod tests {
                     "routeKey": "coding-primary",
                     "routeRevision": "route-1",
                     "invocationProtocol": "open_ai_responses",
-                    "capabilities": ["tool_calling", "vision"]
+                    "capabilities": ["tool_calling", "vision"],
+                    "mode": "approve"
                 }
             },
             "repository": null,
