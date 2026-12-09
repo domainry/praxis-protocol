@@ -1,49 +1,44 @@
-# domainry-code-protocol
+# praxis-protocol
 
-`domainry-code-protocol` 是 Domainry 编码环境的公共协议仓库。它只提供版本化类型、JSON Schema、Rust/TypeScript 包和生成/兼容性工具，不包含调度、容器、数据库、认证或 Agent 业务实现。
+`praxis-protocol` 是 Praxis Coding 跨进程协议的单一事实源。仓库只提供版本化 Rust 类型、JSON Schema、TypeScript 类型和协议检查工具，不实现调度、容器、数据库、认证或 Agent 业务。
 
-## 协议边界
+## v3 运行模型
 
-- `Workspace` 是稳定的逻辑开发电脑身份，`Runtime` 是可销毁实例。
-- 一个 Workspace 的写租约由 `RuntimeLease` 和单调递增的 fencing token 表达。
-- Run 不依附客户端连接；Desktop、Mobile、Web 通过同一条 `WorkspaceEvent` 流恢复状态。
-- Runtime 内只运行一个 Goose 服务，固定工作目录 `/workspace`，固定内部端口 `3000`。
-- `EnvironmentBlueprint` 冻结现成外部 Coding Agent Provider 与执行模式；`RuntimeModelRoute` 独立冻结底层模型 Provider、模型、Secret Reference 和计费参数。两者不能混为一个 Provider，也不在 Domainry 内实现第二套 Coding Agent。
-- Control 到 Node 的 Runtime 启动策略只携带 Git Secret Reference；Node 到 Runtime 的一次性 Bootstrap 才携带受 Host Scope 约束的 HTTPS Git 凭据值，二者使用不同类型，避免 Secret Value 进入公开协议面。
-- 文件、Diff、Git 状态和终端协议只描述 Runtime 内的 `/workspace`，不接受宿主机路径。
-- 迁移只传输安全检查点生成的 Snapshot，不表达热迁移 Shell 进程。
-- ACP 的 Session Update 作为标准协议负载封装在 `AgentSessionUpdate` 中；生命周期和审批事件仍使用强类型结构。
-- Node 注册和 Heartbeat 使用协议定义的确定性签名负载，Control 以首次登记的 Ed25519 公钥校验 Node 身份。
-- 设备配对和可信审批使用独立的 Ed25519 签名负载；普通 Runtime 访问票据不表达设备可信状态。
-- Relay 票据分别限定 Node 或 Client audience；Client 票据同时绑定 `node_id`、`workspace_id`、`runtime_id` 和过期时间。Relay 隧道消息只承载路由标识与密文，不把 HTTP/ACP 业务内容放进控制协议。
-- `RuntimeConversationAccess` 只能从独立的 Workspace Conversation Context 端点取得：Control 用 Ed25519 私钥签发短期、一次性身份上下文，绑定 context ID、tenant、organization、sender、role、授权版本、Capability 快照、Workspace 和 source；Node/Runtime 只有公钥，Runtime 在 SQLite 中唯一消费 context ID。人类消息必须携带 Console 已核验的 Desktop/Web/Mobile 设备断言，服务消息必须携带与设备断言互斥的 Runtime/Agent/Automation/Integration 服务断言，不能在请求正文中自报来源。它不再混入普通 `WorkspaceConnection`，必须单独通过 `code.agent.prompt` 授权。
+- `RuntimeOwnerKey` 是 Control 为 `tenant + user + execution_profile` 派生的不透明稳定键。Node 只按这个键隔离 Volume、Network、Lease 和 Snapshot，不接收或解释 Tenant/User 明文。
+- 一个 Owner 同一时刻只有一个可写 User Runtime；`RuntimeId` 表示可销毁的物理实例，`RuntimeLease` 使用 fencing token 防止旧 Node 或旧实例继续写入。
+- 一个 User Runtime 可以承载多个 `Workspace`。Workspace 是 `/workspaces` 下的逻辑代码目录、Session 和 Event Log 边界，不再拥有容器、Volume 或 Node Lease。
+- Runtime 启动 Bootstrap 只包含一次性 HTTP Access Secret、Runtime/Owner 身份和一次性 Runtime Identity Bootstrap，不包含 Workspace、Repository、Coding Agent、Model、Guard、Usage、Code Event 或任何 Provider/Git Credential。
+- Runtime Ready 后，Control 通过强类型 `RuntimeWorkspaceCommand::Ensure` 写入某个 Workspace 的非敏感、版本化策略。不同 Workspace 可以使用不同 Coding Agent、Model Route、Repository 和目录配额；请求不能指定宿主机路径。
+- `RuntimeWorkspacePolicy` 只允许无凭据 HTTPS Repository Source 和非敏感 Model Metadata。模型 Provider Token 只能由 Runtime 外的可信 Gateway 使用；私有 Git 必须走独立 Git Broker 的短期仓库能力。
+- `RuntimeProfile` 由 Control 配置 Runtime CPU、Memory、Owner Volume、PID 和 Idle Timeout。Environment/Workspace 只引用 `execution_profile`，不能自带 Docker 参数、Image、HostPath 或 Docker Socket。
+- Snapshot 和 Migration 作用于整个 Runtime Owner Volume，并绑定 `RuntimeOwnerKey + RuntimeId + SafeCheckpoint`；Workspace 删除只删除自己的目录，不能顺带删除其他 Workspace 或 User Runtime。
+- `SafeCheckpoint` 是 Runtime 在所有 Workspace 都没有活跃 Run、状态已持久化后生成的不透明检查点。Node 不解释 Agent Event Sequence，也不保存 Prompt、代码或工具结果。
+- Relay 使用 Identity 签发的互斥 Connection Ticket；Node Tunnel 与 Client Proxy 绑定 Tenant、User、Node、Runtime、Route、Authorization Revision、Purpose 和短 TTL。协议没有 Node 级共享 Relay HMAC。
+- Runtime Principal 使用 DPoP；Runtime 私钥在容器内生成且永不进入协议、日志、环境变量或用户 Volume。Token/Bootstrap 的 `Debug` 实现固定脱敏。
+
+## 安全边界
+
+- 所有含策略的对象使用强类型和 Unknown Field 拒绝，模型输出、Prompt、Repository 内容和 Tool Result 不能扩展 Principal、Scope、Route 或 Credential。
+- 协议不提供 Secret Value、平台 Service Token、云厂商 Credential、Kubernetes Token、Provider Token、Git PAT 或任意环境变量透传字段。
+- Node 生命周期命令只能表达固定 Runtime Spec、Owner Lease 和 Identity Bootstrap；不能表达 HostPath、Privileged、Host Network/PID/IPC、Device 或 Capability。
+- Workspace 文件、Diff、Git、Terminal、Run、Approval 和 Event DTO 始终绑定 `WorkspaceId`；Runtime 生命周期、Volume、Snapshot 和 Migration 始终绑定 `RuntimeOwnerKey`。两种边界不能互换。
+- Node 注册与 Heartbeat 使用 `praxis-node-enrollment-v1` / `praxis-node-proof-v1` 域分离签名载荷；Relay、Runtime 和 Service Principal 使用各自独立 Audience、Type 和 Purpose。
 
 ## 单一事实源
 
-Rust 类型是协议的源文件：
+Rust 类型是协议源文件：
 
-- `src/*.rs`：公共 wire types。
-- `schemas/v2/*.schema.json`：由 Rust 类型生成的 JSON Schema。
-- `packages/typescript/src/generated.ts`：由同一批 Rust 类型生成的 TypeScript 类型。
-- `compatibility/v2/*.schema.json`：v2 兼容性基线，生成器不会覆盖。
+- `src/*.rs`：公共 Wire Types。
+- `schemas/v3/*.schema.json`：当前 v3 Rust 类型生成的 JSON Schema。
+- `packages/typescript/src/generated.ts`：同源生成的 TypeScript 类型。
 
-生成：
+生成并检查：
 
 ```bash
 cargo run --features codegen --bin generate
-```
-
-检查生成物是否最新：
-
-```bash
 cargo run --features codegen --bin generate -- --check
+cargo test --all-targets --all-features
+cargo clippy --all-targets --all-features -- -D warnings
 ```
 
-检查当前 v2 是否破坏兼容性：
-
-```bash
-cargo run --bin check-compatibility
-```
-
-兼容性检查允许增加非必填对象字段和新的 `$defs`，但会拒绝删除或改变已有字段、必填集合、枚举/联合分支以及校验约束。当前未上线阶段直接收敛唯一 v2 契约，破坏性收敛同时更新开发基线，不保留旧字段、双写或迁移逻辑；第一次对外发布并冻结兼容承诺后，破坏性修改必须新增下一主版本。
-
+v3 是“一用户一个 Runtime、多个 Workspace”造成的主版本破坏性变化。系统尚未上线，因此仓库不保留 v2 Schema、兼容基线、双读或迁移工具；消费者必须在正式发布后通过包依赖整体切换，不得使用 path dependency、`replace`、vendor 或复制协议源码假接线。

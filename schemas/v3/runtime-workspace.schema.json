@@ -1,0 +1,318 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RuntimeWorkspaceApiSchema",
+  "type": "object",
+  "properties": {
+    "command": {
+      "$ref": "#/$defs/RuntimeWorkspaceCommand"
+    },
+    "response": {
+      "$ref": "#/$defs/RuntimeWorkspaceCommandResult"
+    }
+  },
+  "required": [
+    "command",
+    "response"
+  ],
+  "$defs": {
+    "CodingAgentMode": {
+      "type": "string",
+      "enum": [
+        "auto",
+        "approve",
+        "smart_approve"
+      ]
+    },
+    "CommandId": {
+      "description": "Idempotency identity of a lifecycle command.",
+      "type": "string"
+    },
+    "DeleteRuntimeWorkspaceCommand": {
+      "type": "object",
+      "properties": {
+        "commandId": {
+          "$ref": "#/$defs/CommandId"
+        },
+        "deleteData": {
+          "type": "boolean"
+        },
+        "workspaceId": {
+          "$ref": "#/$defs/WorkspaceId"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "commandId",
+        "workspaceId",
+        "deleteData"
+      ]
+    },
+    "EnsureRuntimeWorkspaceCommand": {
+      "type": "object",
+      "properties": {
+        "commandId": {
+          "$ref": "#/$defs/CommandId"
+        },
+        "policy": {
+          "$ref": "#/$defs/RuntimeWorkspacePolicy"
+        },
+        "policyRevision": {
+          "type": "string"
+        },
+        "workspaceId": {
+          "$ref": "#/$defs/WorkspaceId"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "commandId",
+        "workspaceId",
+        "policyRevision",
+        "policy"
+      ]
+    },
+    "RuntimeCodingAgentRoute": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "$ref": "#/$defs/CodingAgentMode"
+        },
+        "provider": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "provider",
+        "mode"
+      ]
+    },
+    "RuntimeModelRoute": {
+      "type": "object",
+      "properties": {
+        "modelId": {
+          "type": "string"
+        },
+        "params": {
+          "type": "object",
+          "additionalProperties": true,
+          "default": {}
+        },
+        "provider": {
+          "type": "string"
+        },
+        "providerModel": {
+          "type": "string"
+        },
+        "routeRevision": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "routeRevision",
+        "modelId",
+        "provider",
+        "providerModel"
+      ]
+    },
+    "RuntimeRepositorySource": {
+      "type": "object",
+      "properties": {
+        "cloneUrl": {
+          "type": "string"
+        },
+        "revision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "cloneUrl"
+      ]
+    },
+    "RuntimeWorkspace": {
+      "type": "object",
+      "properties": {
+        "createdAt": {
+          "$ref": "#/$defs/UnixMillis"
+        },
+        "policyRevision": {
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/$defs/RuntimeWorkspaceStatus"
+        },
+        "updatedAt": {
+          "$ref": "#/$defs/UnixMillis"
+        },
+        "workspaceId": {
+          "$ref": "#/$defs/WorkspaceId"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "workspaceId",
+        "policyRevision",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RuntimeWorkspaceCommand": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "command": {
+              "type": "string",
+              "const": "ensure"
+            },
+            "params": {
+              "$ref": "#/$defs/EnsureRuntimeWorkspaceCommand"
+            }
+          },
+          "required": [
+            "command",
+            "params"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "command": {
+              "type": "string",
+              "const": "quiesce"
+            },
+            "params": {
+              "$ref": "#/$defs/RuntimeWorkspaceIdentityCommand"
+            }
+          },
+          "required": [
+            "command",
+            "params"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "command": {
+              "type": "string",
+              "const": "resume"
+            },
+            "params": {
+              "$ref": "#/$defs/RuntimeWorkspaceIdentityCommand"
+            }
+          },
+          "required": [
+            "command",
+            "params"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "command": {
+              "type": "string",
+              "const": "delete"
+            },
+            "params": {
+              "$ref": "#/$defs/DeleteRuntimeWorkspaceCommand"
+            }
+          },
+          "required": [
+            "command",
+            "params"
+          ]
+        }
+      ]
+    },
+    "RuntimeWorkspaceCommandResult": {
+      "type": "object",
+      "properties": {
+        "commandId": {
+          "$ref": "#/$defs/CommandId"
+        },
+        "workspace": {
+          "$ref": "#/$defs/RuntimeWorkspace"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "commandId",
+        "workspace"
+      ]
+    },
+    "RuntimeWorkspaceIdentityCommand": {
+      "type": "object",
+      "properties": {
+        "commandId": {
+          "$ref": "#/$defs/CommandId"
+        },
+        "workspaceId": {
+          "$ref": "#/$defs/WorkspaceId"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "commandId",
+        "workspaceId"
+      ]
+    },
+    "RuntimeWorkspacePolicy": {
+      "type": "object",
+      "properties": {
+        "codingAgent": {
+          "$ref": "#/$defs/RuntimeCodingAgentRoute"
+        },
+        "model": {
+          "$ref": "#/$defs/RuntimeModelRoute"
+        },
+        "repository": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RuntimeRepositorySource"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "workspaceDiskBytes": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "codingAgent",
+        "model",
+        "workspaceDiskBytes"
+      ]
+    },
+    "RuntimeWorkspaceStatus": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "preparing",
+        "ready",
+        "quiesced",
+        "failed",
+        "deleting"
+      ]
+    },
+    "UnixMillis": {
+      "description": "Milliseconds since the Unix epoch.",
+      "type": "integer",
+      "format": "int64"
+    },
+    "WorkspaceId": {
+      "description": "Stable identity of a logical code workspace inside a user Runtime.",
+      "type": "string"
+    }
+  }
+}

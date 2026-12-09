@@ -1,4 +1,4 @@
-use domainry_code_protocol::*;
+use praxis_protocol::*;
 use schemars::JsonSchema;
 use serde_json::Value;
 use std::fs;
@@ -12,14 +12,16 @@ fn main() {
 
     let outputs = [
         schema::<WorkspaceApiSchema>(&root, "workspace.schema.json"),
+        schema::<ConversationHttpApiSchema>(&root, "conversation.schema.json"),
         schema::<NodeApiSchema>(&root, "node.schema.json"),
         schema::<NodeDirectoryApiSchema>(&root, "node-directory.schema.json"),
         schema::<DeviceApiSchema>(&root, "device.schema.json"),
-        schema::<DeliveryEvidenceApiSchema>(&root, "delivery-evidence.schema.json"),
+        schema::<ExecutionEvidenceApiSchema>(&root, "execution-evidence.schema.json"),
         schema::<EnvironmentApiSchema>(&root, "environment.schema.json"),
         schema::<ControlPrincipalApiSchema>(&root, "control-principal.schema.json"),
         schema::<RelayApiSchema>(&root, "relay.schema.json"),
         schema::<RuntimeApiSchema>(&root, "runtime.schema.json"),
+        schema::<RuntimeWorkspaceApiSchema>(&root, "runtime-workspace.schema.json"),
         schema::<RunApiSchema>(&root, "run.schema.json"),
         schema::<WorkspaceEventApiSchema>(&root, "event.schema.json"),
         schema::<WorkspaceIoApiSchema>(&root, "workspace-io.schema.json"),
@@ -78,7 +80,10 @@ fn schema<T: JsonSchema>(root: &Path, name: &str) -> (PathBuf, String) {
     let value = schemars::schema_for!(T);
     let mut json = serde_json::to_string_pretty(&value).unwrap();
     json.push('\n');
-    (root.join("schemas/v2").join(name), json)
+    (
+        root.join(format!("schemas/v{PROTOCOL_MAJOR}")).join(name),
+        json,
+    )
 }
 
 fn typescript() -> String {
@@ -91,7 +96,7 @@ fn typescript() -> String {
         "export const PROTOCOL_VERSION = \"{PROTOCOL_VERSION}\" as const;\n"
     ));
     output.push_str(&format!(
-        "export const RUNTIME_WORKSPACE_PATH = \"{RUNTIME_WORKSPACE_PATH}\" as const;\n"
+        "export const RUNTIME_WORKSPACES_PATH = \"{RUNTIME_WORKSPACES_PATH}\" as const;\n"
     ));
     output.push_str(&format!(
         "export const RUNTIME_SERVICE_PORT = {RUNTIME_SERVICE_PORT} as const;\n\n"
@@ -105,13 +110,6 @@ fn typescript() -> String {
     output.push_str(&format!(
         "export const CONTROL_PRINCIPAL_AUDIENCE = \"{CONTROL_PRINCIPAL_AUDIENCE}\" as const;\n\n"
     ));
-    output.push_str(&format!(
-        "export const RUNTIME_CONVERSATION_CONTEXT_VERSION = \"{RUNTIME_CONVERSATION_CONTEXT_VERSION}\" as const;\n"
-    ));
-    output.push_str(&format!(
-        "export const RUNTIME_CONVERSATION_CONTEXT_AUDIENCE = \"{RUNTIME_CONVERSATION_CONTEXT_AUDIENCE}\" as const;\n\n"
-    ));
-
     macro_rules! emit {
         ($($type:ty),+ $(,)?) => {
             $(
@@ -124,6 +122,7 @@ fn typescript() -> String {
 
     emit!(
         WorkspaceId,
+        RuntimeOwnerKey,
         NodeId,
         RuntimeId,
         SessionId,
@@ -149,20 +148,21 @@ fn typescript() -> String {
         CreateConversationSessionRequest,
         ConversationSession,
         ConversationSessionList,
+        ConversationRevision,
         SubmitConversationPromptRequest,
         SteerConversationRunRequest,
         StopConversationRunRequest,
         ConversationRunAccepted,
+        RuntimeErrorCode,
+        RuntimeErrorResponse,
         ConversationHttpApiSchema,
-        DeliveryEvidenceRequest,
-        DeliveryEvidenceRunStatus,
-        DeliveryEvidenceVerificationStatus,
-        DeliveryEvidenceRepository,
-        DeliveryEvidencePullRequest,
-        DeliveryEvidencePullRequestStatus,
-        DeliveryEvidenceCheck,
-        DeliveryEvidence,
-        DeliveryEvidenceApiSchema,
+        ExecutionEvidenceRequest,
+        ExecutionRunStatus,
+        ExecutionRepositoryFact,
+        ExecutionPullRequestFact,
+        ExecutionPullRequestObservation,
+        ExecutionEvidence,
+        ExecutionEvidenceApiSchema,
         DeviceAuthentication,
         TrustedApprovalRequest,
         DeviceApiSchema,
@@ -197,9 +197,11 @@ fn typescript() -> String {
         ControlPermissionGrant,
         ControlPrincipalContext,
         ControlPrincipalApiSchema,
-        RelayAudience,
-        RelayTicketClaims,
-        RelayAccess,
+        RelayRouteScope,
+        RelayNodeTunnelAccess,
+        RelayClientProxyAccess,
+        ConnectRelayCommand,
+        DisconnectRelayCommand,
         RelayTunnelMessage,
         RelayHttpStreamFrame,
         RelayApiSchema,
@@ -207,6 +209,7 @@ fn typescript() -> String {
         OciImage,
         RuntimeResources,
         RuntimeSpec,
+        RuntimeProfile,
         RuntimeModelRoute,
         CodingAgentMode,
         RuntimeCodingAgentRoute,
@@ -215,16 +218,14 @@ fn typescript() -> String {
         CodingAgentAuthentication,
         CodingAgentAuthenticationDecision,
         ResolveCodingAgentAuthenticationRequest,
-        RuntimeUsageScope,
         RuntimeRepositorySource,
-        RuntimeLaunchPolicy,
+        RuntimeWorkspacePolicy,
+        RuntimeIdentityBootstrap,
         RuntimeLease,
         RuntimeStatus,
         Runtime,
         RuntimeAccess,
-        RuntimeConversationSource,
-        RuntimeConversationContextClaims,
-        RuntimeConversationAccess,
+        RuntimePrincipalAccess,
         RuntimeObservation,
         WorkspaceConnection,
         RuntimeLifecycleCommand,
@@ -235,6 +236,14 @@ fn typescript() -> String {
         InspectRuntimeCommand,
         RuntimeCommandResult,
         RuntimeApiSchema,
+        RuntimeWorkspaceStatus,
+        RuntimeWorkspace,
+        RuntimeWorkspaceCommand,
+        EnsureRuntimeWorkspaceCommand,
+        RuntimeWorkspaceIdentityCommand,
+        DeleteRuntimeWorkspaceCommand,
+        RuntimeWorkspaceCommandResult,
+        RuntimeWorkspaceApiSchema,
         WorkspaceStatus,
         RepositorySource,
         WorkspaceSpec,
@@ -294,7 +303,6 @@ fn typescript() -> String {
         GetRunRequest,
         RunCommandResult,
         RunApiSchema,
-        ApprovalRisk,
         ApprovalStatus,
         ApprovalDecision,
         ApprovalRequest,
@@ -303,7 +311,6 @@ fn typescript() -> String {
         ApprovalConflict,
         ResolveApprovalResult,
         ApprovalApiSchema,
-        CheckpointKind,
         SafeCheckpoint,
         SnapshotStatus,
         Snapshot,
@@ -311,8 +318,8 @@ fn typescript() -> String {
         CreateSnapshotCommand,
         DeleteSnapshotCommand,
         InspectSnapshotCommand,
-        CreateWorkspaceSnapshotRequest,
-        DeleteWorkspaceSnapshotRequest,
+        CreateRuntimeSnapshotRequest,
+        DeleteRuntimeSnapshotRequest,
         SnapshotCommandAccepted,
         SnapshotList,
         SnapshotManagementApiSchema,

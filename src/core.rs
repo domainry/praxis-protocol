@@ -12,12 +12,16 @@ macro_rules! string_id {
 
 string_id!(
     WorkspaceId,
-    "Stable identity of a logical development computer."
+    "Stable identity of a logical code workspace inside a user Runtime."
+);
+string_id!(
+    RuntimeOwnerKey,
+    "Opaque stable identity of one tenant/user/execution-profile Runtime owner."
 );
 string_id!(NodeId, "Stable identity of a node daemon installation.");
 string_id!(
     RuntimeId,
-    "Identity of one disposable Workspace runtime instance."
+    "Identity of one disposable user Runtime instance."
 );
 string_id!(
     SessionId,
@@ -25,10 +29,16 @@ string_id!(
 );
 string_id!(RunId, "Identity of a durable Agent execution.");
 string_id!(ApprovalId, "Identity of a multi-device approval request.");
-string_id!(SnapshotId, "Identity of an immutable Workspace snapshot.");
-string_id!(MigrationId, "Identity of a Workspace migration attempt.");
+string_id!(
+    SnapshotId,
+    "Identity of an immutable Runtime owner volume snapshot."
+);
+string_id!(
+    MigrationId,
+    "Identity of a Runtime owner migration attempt."
+);
 string_id!(CommandId, "Idempotency identity of a lifecycle command.");
-string_id!(LeaseId, "Identity of a Workspace writer lease.");
+string_id!(LeaseId, "Identity of a Runtime writer lease.");
 string_id!(DeviceId, "Identity of a user device.");
 string_id!(EventId, "Globally unique identity of an event.");
 string_id!(

@@ -1,6 +1,6 @@
 use crate::{
     CommandId, CommandRejection, EnvironmentId, NodeId, OciImage, ProtocolVersion,
-    RepositoryBindingId, RuntimeId, RuntimeSpec, UnixMillis, WorkspaceId,
+    RepositoryBindingId, RuntimeId, RuntimeOwnerKey, RuntimeProfile, UnixMillis, WorkspaceId,
 };
 use serde::{Deserialize, Serialize};
 
@@ -29,16 +29,14 @@ pub struct RepositorySource {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct WorkspaceSpec {
     pub display_name: String,
-    pub tenant_id: String,
-    pub organization_id: String,
-    pub owner_user_id: String,
-    pub owner_role: String,
     pub coding_agent_provider: String,
     pub coding_agent_mode: crate::CodingAgentMode,
     pub requested_model_id: Option<String>,
+    pub execution_profile: String,
+    pub workspace_disk_bytes: u64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "codegen", schemars(default))]
     pub repository_binding_id: Option<RepositoryBindingId>,
@@ -49,8 +47,6 @@ pub struct WorkspaceSpec {
     #[cfg_attr(feature = "codegen", schemars(default))]
     pub budget_id: Option<String>,
     pub repository: Option<RepositorySource>,
-    pub runtime: RuntimeSpec,
-    pub auto_sleep_after_seconds: Option<u32>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -58,6 +54,7 @@ pub struct WorkspaceSpec {
 #[serde(rename_all = "camelCase")]
 pub struct Workspace {
     pub workspace_id: WorkspaceId,
+    pub runtime_owner_key: RuntimeOwnerKey,
     pub spec: WorkspaceSpec,
     pub status: WorkspaceStatus,
     pub assigned_node_id: Option<NodeId>,
@@ -83,7 +80,7 @@ pub enum WorkspaceCommand {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct CreateWorkspaceCommand {
     pub command_id: CommandId,
     pub workspace_id: WorkspaceId,
@@ -105,7 +102,7 @@ pub struct WorkspaceIdentityCommand {
 pub struct DeleteWorkspaceCommand {
     pub command_id: CommandId,
     pub workspace_id: WorkspaceId,
-    pub delete_volume: bool,
+    pub delete_data: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -157,6 +154,7 @@ pub struct WorkspaceList {
 pub struct ControlConfiguration {
     pub protocol_version: ProtocolVersion,
     pub runtime_image: OciImage,
+    pub runtime_profiles: Vec<RuntimeProfile>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -165,4 +163,43 @@ pub struct ControlConfiguration {
 pub struct WorkspaceApiSchema {
     pub request: WorkspaceCommand,
     pub response: WorkspaceCommandResult,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn create_workspace_rejects_self_reported_identity_and_runtime_owner() {
+        let base = serde_json::json!({
+            "commandId": "command-1",
+            "workspaceId": "workspace-1",
+            "spec": {
+                "displayName": "Repository",
+                "codingAgentProvider": "codex-acp",
+                "codingAgentMode": "auto",
+                "requestedModelId": null,
+                "executionProfile": "standard",
+                "workspaceDiskBytes": 1000000,
+                "repository": null
+            },
+            "preferredNodeId": null
+        });
+        assert!(serde_json::from_value::<CreateWorkspaceCommand>(base.clone()).is_ok());
+
+        for field in [
+            "tenantId",
+            "organizationId",
+            "ownerUserId",
+            "ownerRole",
+            "runtimeOwnerKey",
+        ] {
+            let mut value = base.clone();
+            value["spec"][field] = serde_json::json!("attacker-controlled");
+            assert!(
+                serde_json::from_value::<CreateWorkspaceCommand>(value).is_err(),
+                "{field} must come from the verified Principal or Control"
+            );
+        }
+    }
 }

@@ -3,54 +3,101 @@
   "title": "RelayApiSchema",
   "type": "object",
   "properties": {
-    "access": {
-      "$ref": "#/$defs/RelayAccess"
+    "clientProxyAccess": {
+      "$ref": "#/$defs/RelayClientProxyAccess"
+    },
+    "connectCommand": {
+      "$ref": "#/$defs/ConnectRelayCommand"
+    },
+    "disconnectCommand": {
+      "$ref": "#/$defs/DisconnectRelayCommand"
     },
     "httpStream": {
       "$ref": "#/$defs/RelayHttpStreamFrame"
     },
-    "ticket": {
-      "$ref": "#/$defs/RelayTicketClaims"
+    "nodeTunnelAccess": {
+      "$ref": "#/$defs/RelayNodeTunnelAccess"
     },
     "tunnel": {
       "$ref": "#/$defs/RelayTunnelMessage"
     }
   },
+  "additionalProperties": false,
   "required": [
-    "ticket",
-    "access",
+    "nodeTunnelAccess",
+    "clientProxyAccess",
+    "connectCommand",
+    "disconnectCommand",
     "tunnel",
     "httpStream"
   ],
   "$defs": {
+    "CommandId": {
+      "description": "Idempotency identity of a lifecycle command.",
+      "type": "string"
+    },
+    "ConnectRelayCommand": {
+      "type": "object",
+      "properties": {
+        "access": {
+          "$ref": "#/$defs/RelayNodeTunnelAccess"
+        },
+        "commandId": {
+          "$ref": "#/$defs/CommandId"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "commandId",
+        "access"
+      ]
+    },
+    "DisconnectRelayCommand": {
+      "type": "object",
+      "properties": {
+        "commandId": {
+          "$ref": "#/$defs/CommandId"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "scope": {
+          "$ref": "#/$defs/RelayRouteScope"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "commandId",
+        "scope",
+        "reason"
+      ]
+    },
     "NodeId": {
       "description": "Stable identity of a node daemon installation.",
       "type": "string"
     },
-    "RelayAccess": {
+    "RelayClientProxyAccess": {
       "type": "object",
       "properties": {
+        "connectionTicket": {
+          "type": "string"
+        },
         "endpoint": {
           "type": "string"
         },
         "expiresAt": {
           "$ref": "#/$defs/UnixMillis"
         },
-        "ticket": {
-          "type": "string"
+        "scope": {
+          "$ref": "#/$defs/RelayRouteScope"
         }
       },
+      "additionalProperties": false,
       "required": [
         "endpoint",
-        "ticket",
-        "expiresAt"
-      ]
-    },
-    "RelayAudience": {
-      "type": "string",
-      "enum": [
-        "node",
-        "client"
+        "connectionTicket",
+        "expiresAt",
+        "scope"
       ]
     },
     "RelayHttpStreamFrame": {
@@ -147,47 +194,60 @@
         }
       ]
     },
-    "RelayTicketClaims": {
+    "RelayNodeTunnelAccess": {
       "type": "object",
       "properties": {
-        "audience": {
-          "$ref": "#/$defs/RelayAudience"
+        "connectionTicket": {
+          "type": "string"
+        },
+        "endpoint": {
+          "type": "string"
         },
         "expiresAt": {
           "$ref": "#/$defs/UnixMillis"
         },
+        "scope": {
+          "$ref": "#/$defs/RelayRouteScope"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "endpoint",
+        "connectionTicket",
+        "expiresAt",
+        "scope"
+      ]
+    },
+    "RelayRouteScope": {
+      "type": "object",
+      "properties": {
+        "authorizationRevision": {
+          "type": "string"
+        },
         "nodeId": {
           "$ref": "#/$defs/NodeId"
         },
-        "nonce": {
+        "routeId": {
           "type": "string"
         },
         "runtimeId": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/RuntimeId"
-            },
-            {
-              "type": "null"
-            }
-          ]
+          "$ref": "#/$defs/RuntimeId"
         },
-        "workspaceId": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/WorkspaceId"
-            },
-            {
-              "type": "null"
-            }
-          ]
+        "tenantId": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
         }
       },
+      "additionalProperties": false,
       "required": [
-        "audience",
+        "tenantId",
+        "userId",
+        "runtimeId",
         "nodeId",
-        "expiresAt",
-        "nonce"
+        "routeId",
+        "authorizationRevision"
       ]
     },
     "RelayTunnelMessage": {
@@ -365,17 +425,13 @@
       ]
     },
     "RuntimeId": {
-      "description": "Identity of one disposable Workspace runtime instance.",
+      "description": "Identity of one disposable user Runtime instance.",
       "type": "string"
     },
     "UnixMillis": {
       "description": "Milliseconds since the Unix epoch.",
       "type": "integer",
       "format": "int64"
-    },
-    "WorkspaceId": {
-      "description": "Stable identity of a logical development computer.",
-      "type": "string"
     }
   }
 }

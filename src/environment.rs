@@ -1,6 +1,6 @@
 use crate::{
     EnvironmentBlueprintId, EnvironmentId, NodeId, RepositoryBindingId, RunId, RuntimeId,
-    RuntimeSpec, SessionId, UnixMillis, WorkspaceId, WorkspaceStatus,
+    RuntimeOwnerKey, SessionId, UnixMillis, WorkspaceId, WorkspaceStatus,
 };
 use serde::{Deserialize, Serialize};
 
@@ -43,8 +43,6 @@ pub struct GitProviderConnection {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct CreateGitProviderConnectionRequest {
     pub git_provider_connection_id: crate::GitProviderConnectionId,
-    pub tenant_id: String,
-    pub organization_id: String,
     pub display_name: String,
     pub provider: GitProviderKind,
     pub endpoint: String,
@@ -87,8 +85,6 @@ pub struct RepositoryBinding {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct CreateRepositoryBindingRequest {
     pub repository_binding_id: RepositoryBindingId,
-    pub tenant_id: String,
-    pub organization_id: String,
     pub display_name: String,
     pub git_provider_connection_id: crate::GitProviderConnectionId,
     pub repository_path: String,
@@ -128,14 +124,14 @@ pub struct EnvironmentBlueprint {
     pub organization_id: String,
     pub display_name: String,
     pub repository_binding_id: RepositoryBindingId,
-    pub runtime: RuntimeSpec,
+    pub execution_profile: String,
+    pub workspace_disk_bytes: u64,
     pub coding_agent_provider: String,
     pub coding_agent_mode: crate::CodingAgentMode,
     pub requested_model_id: Option<String>,
     pub tool_ids: Vec<String>,
     pub network_policy: EnvironmentNetworkPolicy,
     pub persistence_policy: EnvironmentPersistencePolicy,
-    pub auto_sleep_after_seconds: Option<u32>,
     pub created_by_user_id: String,
     pub created_at: UnixMillis,
 }
@@ -146,19 +142,16 @@ pub struct EnvironmentBlueprint {
 pub struct CreateEnvironmentBlueprintRequest {
     pub environment_blueprint_id: EnvironmentBlueprintId,
     pub version: u32,
-    pub tenant_id: String,
-    pub organization_id: String,
     pub display_name: String,
     pub repository_binding_id: RepositoryBindingId,
-    pub resources: crate::RuntimeResources,
+    pub execution_profile: String,
+    pub workspace_disk_bytes: u64,
     pub coding_agent_provider: String,
     pub coding_agent_mode: crate::CodingAgentMode,
     pub requested_model_id: Option<String>,
     pub tool_ids: Vec<String>,
     pub network_policy: EnvironmentNetworkPolicy,
     pub persistence_policy: EnvironmentPersistencePolicy,
-    pub auto_sleep_after_seconds: Option<u32>,
-    pub created_by_user_id: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -176,13 +169,13 @@ pub struct Environment {
     pub tenant_id: String,
     pub organization_id: String,
     pub owner_user_id: String,
-    pub owner_role: String,
     pub display_name: String,
     pub repository_binding_id: RepositoryBindingId,
     pub environment_blueprint_id: EnvironmentBlueprintId,
     pub blueprint_version: u32,
     pub budget_id: Option<String>,
     pub workspace_id: WorkspaceId,
+    pub runtime_owner_key: RuntimeOwnerKey,
     pub workspace_status: WorkspaceStatus,
     pub assigned_node_id: Option<NodeId>,
     pub active_runtime_id: Option<RuntimeId>,
@@ -195,10 +188,6 @@ pub struct Environment {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct CreateEnvironmentRequest {
     pub environment_id: EnvironmentId,
-    pub tenant_id: String,
-    pub organization_id: String,
-    pub owner_user_id: String,
-    pub owner_role: String,
     pub display_name: String,
     pub environment_blueprint_id: EnvironmentBlueprintId,
     pub blueprint_version: u32,
@@ -283,4 +272,30 @@ pub struct EnvironmentApiSchema {
     pub environment: Environment,
     pub upsert_session_index: UpsertSessionIndexRequest,
     pub session_index: SessionIndex,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn management_create_requests_reject_self_reported_tenant() {
+        let base = serde_json::json!({
+            "gitProviderConnectionId": "connection-1",
+            "displayName": "GitHub",
+            "provider": "github",
+            "endpoint": "https://github.com",
+            "credentialSecretId": null
+        });
+        assert!(serde_json::from_value::<CreateGitProviderConnectionRequest>(base.clone()).is_ok());
+
+        for field in ["tenantId", "organizationId", "ownerUserId", "ownerRole"] {
+            let mut value = base.clone();
+            value[field] = serde_json::json!("attacker-controlled");
+            assert!(
+                serde_json::from_value::<CreateGitProviderConnectionRequest>(value).is_err(),
+                "{field} must come from the verified Principal"
+            );
+        }
+    }
 }

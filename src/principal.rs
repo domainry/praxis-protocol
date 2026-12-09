@@ -1,9 +1,9 @@
 use crate::{DeviceId, UnixMillis};
 use serde::{Deserialize, Serialize};
 
-pub const CONTROL_PRINCIPAL_CONTEXT_VERSION: &str = "domainry-control-principal-v2";
-pub const CONTROL_PRINCIPAL_HEADER: &str = "x-domainry-user-context";
-pub const CONTROL_PRINCIPAL_AUDIENCE: &str = "domainry-code-control";
+pub const CONTROL_PRINCIPAL_CONTEXT_VERSION: &str = "praxis-control-principal-v3";
+pub const CONTROL_PRINCIPAL_HEADER: &str = "x-praxis-user-context";
+pub const CONTROL_PRINCIPAL_AUDIENCE: &str = "praxis-control";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]

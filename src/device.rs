@@ -1,11 +1,11 @@
 use crate::{ResolveApprovalCommand, UnixMillis, WorkspaceId};
 use serde::{Deserialize, Serialize};
 
-const TRUSTED_APPROVAL_CONTEXT: &str = "domainry-trusted-approval-v1";
+const TRUSTED_APPROVAL_CONTEXT: &str = "praxis-trusted-approval-v1";
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct DeviceAuthentication {
     pub issued_at: UnixMillis,
     pub signature: String,
@@ -13,7 +13,7 @@ pub struct DeviceAuthentication {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct TrustedApprovalRequest {
     pub workspace_id: WorkspaceId,
     pub command: ResolveApprovalCommand,
@@ -57,7 +57,7 @@ fn signing_payload<T: Serialize>(
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct DeviceApiSchema {
     pub trusted_approval_request: TrustedApprovalRequest,
 }

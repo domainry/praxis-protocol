@@ -70,6 +70,7 @@
           "$ref": "#/$defs/WorkspaceId"
         }
       },
+      "additionalProperties": false,
       "required": [
         "commandId",
         "workspaceId",
@@ -82,7 +83,7 @@
         "commandId": {
           "$ref": "#/$defs/CommandId"
         },
-        "deleteVolume": {
+        "deleteData": {
           "type": "boolean"
         },
         "workspaceId": {
@@ -92,7 +93,7 @@
       "required": [
         "commandId",
         "workspaceId",
-        "deleteVolume"
+        "deleteData"
       ]
     },
     "EnvironmentId": {
@@ -133,21 +134,6 @@
       "description": "Stable identity of a node daemon installation.",
       "type": "string"
     },
-    "OciImage": {
-      "type": "object",
-      "properties": {
-        "digest": {
-          "type": "string"
-        },
-        "reference": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "reference",
-        "digest"
-      ]
-    },
     "RejectionCode": {
       "type": "string",
       "enum": [
@@ -180,66 +166,13 @@
         "cloneUrl"
       ]
     },
-    "RuntimeDriverKind": {
-      "type": "string",
-      "enum": [
-        "docker"
-      ]
-    },
     "RuntimeId": {
-      "description": "Identity of one disposable Workspace runtime instance.",
+      "description": "Identity of one disposable user Runtime instance.",
       "type": "string"
     },
-    "RuntimeResources": {
-      "type": "object",
-      "properties": {
-        "cpuMillis": {
-          "type": "integer",
-          "format": "uint32",
-          "minimum": 0
-        },
-        "memoryBytes": {
-          "type": "integer",
-          "format": "uint64",
-          "minimum": 0
-        },
-        "pidsLimit": {
-          "type": "integer",
-          "format": "uint32",
-          "minimum": 0
-        },
-        "workspaceDiskBytes": {
-          "type": "integer",
-          "format": "uint64",
-          "minimum": 0
-        }
-      },
-      "required": [
-        "cpuMillis",
-        "memoryBytes",
-        "workspaceDiskBytes",
-        "pidsLimit"
-      ]
-    },
-    "RuntimeSpec": {
-      "description": "Desired runtime configuration. Host paths and Docker socket mounts are deliberately absent.",
-      "type": "object",
-      "properties": {
-        "driver": {
-          "$ref": "#/$defs/RuntimeDriverKind"
-        },
-        "image": {
-          "$ref": "#/$defs/OciImage"
-        },
-        "resources": {
-          "$ref": "#/$defs/RuntimeResources"
-        }
-      },
-      "required": [
-        "driver",
-        "image",
-        "resources"
-      ]
+    "RuntimeOwnerKey": {
+      "description": "Opaque stable identity of one tenant/user/execution-profile Runtime owner.",
+      "type": "string"
     },
     "UnixMillis": {
       "description": "Milliseconds since the Unix epoch.",
@@ -272,6 +205,9 @@
         "createdAt": {
           "$ref": "#/$defs/UnixMillis"
         },
+        "runtimeOwnerKey": {
+          "$ref": "#/$defs/RuntimeOwnerKey"
+        },
         "spec": {
           "$ref": "#/$defs/WorkspaceSpec"
         },
@@ -287,6 +223,7 @@
       },
       "required": [
         "workspaceId",
+        "runtimeOwnerKey",
         "spec",
         "status",
         "createdAt",
@@ -513,7 +450,7 @@
       ]
     },
     "WorkspaceId": {
-      "description": "Stable identity of a logical development computer.",
+      "description": "Stable identity of a logical code workspace inside a user Runtime.",
       "type": "string"
     },
     "WorkspaceIdentityCommand": {
@@ -554,14 +491,6 @@
     "WorkspaceSpec": {
       "type": "object",
       "properties": {
-        "autoSleepAfterSeconds": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "format": "uint32",
-          "minimum": 0
-        },
         "budgetId": {
           "type": [
             "string",
@@ -587,13 +516,7 @@
             }
           ]
         },
-        "organizationId": {
-          "type": "string"
-        },
-        "ownerRole": {
-          "type": "string"
-        },
-        "ownerUserId": {
+        "executionProfile": {
           "type": "string"
         },
         "repository": {
@@ -622,22 +545,19 @@
             "null"
           ]
         },
-        "runtime": {
-          "$ref": "#/$defs/RuntimeSpec"
-        },
-        "tenantId": {
-          "type": "string"
+        "workspaceDiskBytes": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
         }
       },
+      "additionalProperties": false,
       "required": [
         "displayName",
-        "tenantId",
-        "organizationId",
-        "ownerUserId",
-        "ownerRole",
         "codingAgentProvider",
         "codingAgentMode",
-        "runtime"
+        "executionProfile",
+        "workspaceDiskBytes"
       ]
     },
     "WorkspaceStatus": {

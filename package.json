@@ -1,11 +1,10 @@
 {
-  "name": "domainry-code-protocol-workspace",
-  "version": "2.8.0",
+  "name": "praxis-protocol-workspace",
+  "version": "3.0.0",
   "private": true,
   "scripts": {
     "generate": "cargo run --features codegen --bin generate",
-    "check:generated": "cargo run --features codegen --bin generate -- --check",
-    "check:compatibility": "cargo run --bin check-compatibility"
+    "check:generated": "cargo run --features codegen --bin generate -- --check"
   }
 }
 

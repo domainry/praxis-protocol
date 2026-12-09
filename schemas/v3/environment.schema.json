@@ -58,21 +58,10 @@
     "CreateEnvironmentBlueprintRequest": {
       "type": "object",
       "properties": {
-        "autoSleepAfterSeconds": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "format": "uint32",
-          "minimum": 0
-        },
         "codingAgentMode": {
           "$ref": "#/$defs/CodingAgentMode"
         },
         "codingAgentProvider": {
-          "type": "string"
-        },
-        "createdByUserId": {
           "type": "string"
         },
         "displayName": {
@@ -81,11 +70,11 @@
         "environmentBlueprintId": {
           "$ref": "#/$defs/EnvironmentBlueprintId"
         },
+        "executionProfile": {
+          "type": "string"
+        },
         "networkPolicy": {
           "$ref": "#/$defs/EnvironmentNetworkPolicy"
-        },
-        "organizationId": {
-          "type": "string"
         },
         "persistencePolicy": {
           "$ref": "#/$defs/EnvironmentPersistencePolicy"
@@ -99,12 +88,6 @@
             "null"
           ]
         },
-        "resources": {
-          "$ref": "#/$defs/RuntimeResources"
-        },
-        "tenantId": {
-          "type": "string"
-        },
         "toolIds": {
           "type": "array",
           "items": {
@@ -115,23 +98,26 @@
           "type": "integer",
           "format": "uint32",
           "minimum": 0
+        },
+        "workspaceDiskBytes": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
         }
       },
       "additionalProperties": false,
       "required": [
         "environmentBlueprintId",
         "version",
-        "tenantId",
-        "organizationId",
         "displayName",
         "repositoryBindingId",
-        "resources",
+        "executionProfile",
+        "workspaceDiskBytes",
         "codingAgentProvider",
         "codingAgentMode",
         "toolIds",
         "networkPolicy",
-        "persistencePolicy",
-        "createdByUserId"
+        "persistencePolicy"
       ]
     },
     "CreateEnvironmentRequest": {
@@ -157,15 +143,6 @@
         "environmentId": {
           "$ref": "#/$defs/EnvironmentId"
         },
-        "organizationId": {
-          "type": "string"
-        },
-        "ownerRole": {
-          "type": "string"
-        },
-        "ownerUserId": {
-          "type": "string"
-        },
         "preferredNodeId": {
           "anyOf": [
             {
@@ -175,18 +152,11 @@
               "type": "null"
             }
           ]
-        },
-        "tenantId": {
-          "type": "string"
         }
       },
       "additionalProperties": false,
       "required": [
         "environmentId",
-        "tenantId",
-        "organizationId",
-        "ownerUserId",
-        "ownerRole",
         "displayName",
         "environmentBlueprintId",
         "blueprintVersion"
@@ -210,21 +180,13 @@
         "gitProviderConnectionId": {
           "$ref": "#/$defs/GitProviderConnectionId"
         },
-        "organizationId": {
-          "type": "string"
-        },
         "provider": {
           "$ref": "#/$defs/GitProviderKind"
-        },
-        "tenantId": {
-          "type": "string"
         }
       },
       "additionalProperties": false,
       "required": [
         "gitProviderConnectionId",
-        "tenantId",
-        "organizationId",
         "displayName",
         "provider",
         "endpoint"
@@ -245,16 +207,10 @@
         "gitProviderConnectionId": {
           "$ref": "#/$defs/GitProviderConnectionId"
         },
-        "organizationId": {
-          "type": "string"
-        },
         "repositoryBindingId": {
           "$ref": "#/$defs/RepositoryBindingId"
         },
         "repositoryPath": {
-          "type": "string"
-        },
-        "tenantId": {
           "type": "string"
         },
         "workspacePolicy": {
@@ -264,8 +220,6 @@
       "additionalProperties": false,
       "required": [
         "repositoryBindingId",
-        "tenantId",
-        "organizationId",
         "displayName",
         "gitProviderConnectionId",
         "repositoryPath",
@@ -323,14 +277,14 @@
         "organizationId": {
           "type": "string"
         },
-        "ownerRole": {
-          "type": "string"
-        },
         "ownerUserId": {
           "type": "string"
         },
         "repositoryBindingId": {
           "$ref": "#/$defs/RepositoryBindingId"
+        },
+        "runtimeOwnerKey": {
+          "$ref": "#/$defs/RuntimeOwnerKey"
         },
         "tenantId": {
           "type": "string"
@@ -350,12 +304,12 @@
         "tenantId",
         "organizationId",
         "ownerUserId",
-        "ownerRole",
         "displayName",
         "repositoryBindingId",
         "environmentBlueprintId",
         "blueprintVersion",
         "workspaceId",
+        "runtimeOwnerKey",
         "workspaceStatus",
         "createdAt",
         "updatedAt"
@@ -364,14 +318,6 @@
     "EnvironmentBlueprint": {
       "type": "object",
       "properties": {
-        "autoSleepAfterSeconds": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "format": "uint32",
-          "minimum": 0
-        },
         "codingAgentMode": {
           "$ref": "#/$defs/CodingAgentMode"
         },
@@ -389,6 +335,9 @@
         },
         "environmentBlueprintId": {
           "$ref": "#/$defs/EnvironmentBlueprintId"
+        },
+        "executionProfile": {
+          "type": "string"
         },
         "networkPolicy": {
           "$ref": "#/$defs/EnvironmentNetworkPolicy"
@@ -408,9 +357,6 @@
             "null"
           ]
         },
-        "runtime": {
-          "$ref": "#/$defs/RuntimeSpec"
-        },
         "tenantId": {
           "type": "string"
         },
@@ -424,6 +370,11 @@
           "type": "integer",
           "format": "uint32",
           "minimum": 0
+        },
+        "workspaceDiskBytes": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
         }
       },
       "required": [
@@ -433,7 +384,8 @@
         "organizationId",
         "displayName",
         "repositoryBindingId",
-        "runtime",
+        "executionProfile",
+        "workspaceDiskBytes",
         "codingAgentProvider",
         "codingAgentMode",
         "toolIds",
@@ -536,21 +488,6 @@
       "description": "Stable identity of a node daemon installation.",
       "type": "string"
     },
-    "OciImage": {
-      "type": "object",
-      "properties": {
-        "digest": {
-          "type": "string"
-        },
-        "reference": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "reference",
-        "digest"
-      ]
-    },
     "RepositoryBinding": {
       "type": "object",
       "properties": {
@@ -624,66 +561,13 @@
       "description": "Identity of a durable Agent execution.",
       "type": "string"
     },
-    "RuntimeDriverKind": {
-      "type": "string",
-      "enum": [
-        "docker"
-      ]
-    },
     "RuntimeId": {
-      "description": "Identity of one disposable Workspace runtime instance.",
+      "description": "Identity of one disposable user Runtime instance.",
       "type": "string"
     },
-    "RuntimeResources": {
-      "type": "object",
-      "properties": {
-        "cpuMillis": {
-          "type": "integer",
-          "format": "uint32",
-          "minimum": 0
-        },
-        "memoryBytes": {
-          "type": "integer",
-          "format": "uint64",
-          "minimum": 0
-        },
-        "pidsLimit": {
-          "type": "integer",
-          "format": "uint32",
-          "minimum": 0
-        },
-        "workspaceDiskBytes": {
-          "type": "integer",
-          "format": "uint64",
-          "minimum": 0
-        }
-      },
-      "required": [
-        "cpuMillis",
-        "memoryBytes",
-        "workspaceDiskBytes",
-        "pidsLimit"
-      ]
-    },
-    "RuntimeSpec": {
-      "description": "Desired runtime configuration. Host paths and Docker socket mounts are deliberately absent.",
-      "type": "object",
-      "properties": {
-        "driver": {
-          "$ref": "#/$defs/RuntimeDriverKind"
-        },
-        "image": {
-          "$ref": "#/$defs/OciImage"
-        },
-        "resources": {
-          "$ref": "#/$defs/RuntimeResources"
-        }
-      },
-      "required": [
-        "driver",
-        "image",
-        "resources"
-      ]
+    "RuntimeOwnerKey": {
+      "description": "Opaque stable identity of one tenant/user/execution-profile Runtime owner.",
+      "type": "string"
     },
     "SessionId": {
       "description": "Identity of an Agent conversation inside a Workspace.",
@@ -829,7 +713,7 @@
       ]
     },
     "WorkspaceId": {
-      "description": "Stable identity of a logical development computer.",
+      "description": "Stable identity of a logical code workspace inside a user Runtime.",
       "type": "string"
     },
     "WorkspaceStatus": {

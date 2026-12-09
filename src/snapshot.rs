@@ -1,25 +1,14 @@
 use crate::{
-    CommandId, EventSequence, MigrationId, NodeId, RunId, RuntimeLease, SnapshotId, UnixMillis,
-    WorkspaceId,
+    CommandId, MigrationId, NodeId, RuntimeId, RuntimeLease, RuntimeOwnerKey, SnapshotId,
+    UnixMillis,
 };
 use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
-#[serde(rename_all = "snake_case")]
-pub enum CheckpointKind {
-    AgentIdle,
-    RunCompleted,
-}
-
-/// Durable boundary at which no Shell process is promised to survive a move.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct SafeCheckpoint {
-    pub kind: CheckpointKind,
-    pub event_sequence: EventSequence,
-    pub completed_run_id: Option<RunId>,
+    pub checkpoint_id: String,
     pub created_at: UnixMillis,
 }
 
@@ -36,10 +25,11 @@ pub enum SnapshotStatus {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Snapshot {
     pub snapshot_id: SnapshotId,
-    pub workspace_id: WorkspaceId,
+    pub runtime_owner_key: RuntimeOwnerKey,
+    pub runtime_id: RuntimeId,
     pub source_node_id: NodeId,
     pub checkpoint: SafeCheckpoint,
     pub status: SnapshotStatus,
@@ -86,18 +76,18 @@ pub struct InspectSnapshotCommand {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
-pub struct CreateWorkspaceSnapshotRequest {
+pub struct CreateRuntimeSnapshotRequest {
     pub command_id: CommandId,
-    pub workspace_id: WorkspaceId,
+    pub runtime_owner_key: RuntimeOwnerKey,
     pub snapshot_id: SnapshotId,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
-pub struct DeleteWorkspaceSnapshotRequest {
+pub struct DeleteRuntimeSnapshotRequest {
     pub command_id: CommandId,
-    pub workspace_id: WorkspaceId,
+    pub runtime_owner_key: RuntimeOwnerKey,
     pub snapshot_id: SnapshotId,
 }
 
@@ -106,7 +96,7 @@ pub struct DeleteWorkspaceSnapshotRequest {
 #[serde(rename_all = "camelCase")]
 pub struct SnapshotCommandAccepted {
     pub command_id: CommandId,
-    pub workspace_id: WorkspaceId,
+    pub runtime_owner_key: RuntimeOwnerKey,
     pub snapshot_id: SnapshotId,
     pub observed_status: SnapshotStatus,
 }
@@ -134,10 +124,11 @@ pub enum MigrationStatus {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Migration {
     pub migration_id: MigrationId,
-    pub workspace_id: WorkspaceId,
+    pub runtime_owner_key: RuntimeOwnerKey,
+    pub runtime_id: RuntimeId,
     pub snapshot_id: SnapshotId,
     pub source_node_id: NodeId,
     pub target_node_id: NodeId,
@@ -209,8 +200,33 @@ pub struct SnapshotMigrationApiSchema {
 #[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct SnapshotManagementApiSchema {
-    pub create_snapshot_request: CreateWorkspaceSnapshotRequest,
-    pub delete_snapshot_request: DeleteWorkspaceSnapshotRequest,
+    pub create_snapshot_request: CreateRuntimeSnapshotRequest,
+    pub delete_snapshot_request: DeleteRuntimeSnapshotRequest,
     pub snapshot_command_accepted: SnapshotCommandAccepted,
     pub snapshot_list: SnapshotList,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn runtime_snapshot_rejects_workspace_ownership() {
+        let value = serde_json::json!({
+            "snapshotId": "snapshot-1",
+            "runtimeOwnerKey": "owner-1",
+            "runtimeId": "runtime-1",
+            "sourceNodeId": "node-1",
+            "checkpoint": { "checkpointId": "checkpoint-1", "createdAt": 1 },
+            "status": "ready",
+            "contentDigest": null,
+            "sizeBytes": null,
+            "createdAt": 1
+        });
+        assert!(serde_json::from_value::<Snapshot>(value.clone()).is_ok());
+
+        let mut workspace_bound = value;
+        workspace_bound["workspaceId"] = serde_json::json!("workspace-1");
+        assert!(serde_json::from_value::<Snapshot>(workspace_bound).is_err());
+    }
 }

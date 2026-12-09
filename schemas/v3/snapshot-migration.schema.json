@@ -42,13 +42,6 @@
         "reason"
       ]
     },
-    "CheckpointKind": {
-      "type": "string",
-      "enum": [
-        "agent_idle",
-        "run_completed"
-      ]
-    },
     "CommandId": {
       "description": "Idempotency identity of a lifecycle command.",
       "type": "string"
@@ -91,12 +84,6 @@
         "snapshotId"
       ]
     },
-    "EventSequence": {
-      "description": "Monotonic sequence within one Workspace event log.",
-      "type": "integer",
-      "format": "uint64",
-      "minimum": 0
-    },
     "InspectSnapshotCommand": {
       "type": "object",
       "properties": {
@@ -113,7 +100,7 @@
       ]
     },
     "LeaseId": {
-      "description": "Identity of a Workspace writer lease.",
+      "description": "Identity of a Runtime writer lease.",
       "type": "string"
     },
     "Migration": {
@@ -124,6 +111,12 @@
         },
         "migrationId": {
           "$ref": "#/$defs/MigrationId"
+        },
+        "runtimeId": {
+          "$ref": "#/$defs/RuntimeId"
+        },
+        "runtimeOwnerKey": {
+          "$ref": "#/$defs/RuntimeOwnerKey"
         },
         "snapshotId": {
           "$ref": "#/$defs/SnapshotId"
@@ -139,14 +132,13 @@
         },
         "updatedAt": {
           "$ref": "#/$defs/UnixMillis"
-        },
-        "workspaceId": {
-          "$ref": "#/$defs/WorkspaceId"
         }
       },
+      "additionalProperties": false,
       "required": [
         "migrationId",
-        "workspaceId",
+        "runtimeOwnerKey",
+        "runtimeId",
         "snapshotId",
         "sourceNodeId",
         "targetNodeId",
@@ -224,7 +216,7 @@
       ]
     },
     "MigrationId": {
-      "description": "Identity of a Workspace migration attempt.",
+      "description": "Identity of a Runtime owner migration attempt.",
       "type": "string"
     },
     "MigrationIdentityCommand": {
@@ -313,12 +305,8 @@
         "targetLease"
       ]
     },
-    "RunId": {
-      "description": "Identity of a durable Agent execution.",
-      "type": "string"
-    },
     "RuntimeId": {
-      "description": "Identity of one disposable Workspace runtime instance.",
+      "description": "Identity of one disposable user Runtime instance.",
       "type": "string"
     },
     "RuntimeLease": {
@@ -345,13 +333,14 @@
         "runtimeId": {
           "$ref": "#/$defs/RuntimeId"
         },
-        "workspaceId": {
-          "$ref": "#/$defs/WorkspaceId"
+        "runtimeOwnerKey": {
+          "$ref": "#/$defs/RuntimeOwnerKey"
         }
       },
+      "additionalProperties": false,
       "required": [
         "leaseId",
-        "workspaceId",
+        "runtimeOwnerKey",
         "runtimeId",
         "nodeId",
         "fencingToken",
@@ -359,33 +348,23 @@
         "expiresAt"
       ]
     },
+    "RuntimeOwnerKey": {
+      "description": "Opaque stable identity of one tenant/user/execution-profile Runtime owner.",
+      "type": "string"
+    },
     "SafeCheckpoint": {
-      "description": "Durable boundary at which no Shell process is promised to survive a move.",
       "type": "object",
       "properties": {
-        "completedRunId": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/RunId"
-            },
-            {
-              "type": "null"
-            }
-          ]
+        "checkpointId": {
+          "type": "string"
         },
         "createdAt": {
           "$ref": "#/$defs/UnixMillis"
-        },
-        "eventSequence": {
-          "$ref": "#/$defs/EventSequence"
-        },
-        "kind": {
-          "$ref": "#/$defs/CheckpointKind"
         }
       },
+      "additionalProperties": false,
       "required": [
-        "kind",
-        "eventSequence",
+        "checkpointId",
         "createdAt"
       ]
     },
@@ -404,6 +383,12 @@
         "createdAt": {
           "$ref": "#/$defs/UnixMillis"
         },
+        "runtimeId": {
+          "$ref": "#/$defs/RuntimeId"
+        },
+        "runtimeOwnerKey": {
+          "$ref": "#/$defs/RuntimeOwnerKey"
+        },
         "sizeBytes": {
           "type": [
             "integer",
@@ -420,14 +405,13 @@
         },
         "status": {
           "$ref": "#/$defs/SnapshotStatus"
-        },
-        "workspaceId": {
-          "$ref": "#/$defs/WorkspaceId"
         }
       },
+      "additionalProperties": false,
       "required": [
         "snapshotId",
-        "workspaceId",
+        "runtimeOwnerKey",
+        "runtimeId",
         "sourceNodeId",
         "checkpoint",
         "status",
@@ -487,7 +471,7 @@
       ]
     },
     "SnapshotId": {
-      "description": "Identity of an immutable Workspace snapshot.",
+      "description": "Identity of an immutable Runtime owner volume snapshot.",
       "type": "string"
     },
     "SnapshotStatus": {
@@ -504,10 +488,6 @@
       "description": "Milliseconds since the Unix epoch.",
       "type": "integer",
       "format": "int64"
-    },
-    "WorkspaceId": {
-      "description": "Stable identity of a logical development computer.",
-      "type": "string"
     }
   }
 }

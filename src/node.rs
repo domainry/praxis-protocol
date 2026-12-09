@@ -128,9 +128,6 @@ pub struct RegisterNodeResponse {
     pub heartbeat_interval_seconds: u32,
     pub accepted_protocol_version: ProtocolVersion,
     pub registered_at: UnixMillis,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[cfg_attr(feature = "codegen", schemars(default))]
-    pub relay: Option<crate::RelayAccess>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -171,7 +168,7 @@ pub fn register_node_enrollment_payload(
     unsigned.authentication = None;
     unsigned.enrollment = None;
     let mut payload = serde_json::to_vec(&unsigned)?;
-    payload.extend_from_slice(b"\ndomainry-node-enrollment-v1\n");
+    payload.extend_from_slice(b"\npraxis-node-enrollment-v1\n");
     payload.extend_from_slice(issued_at.0.to_string().as_bytes());
     Ok(payload)
 }
@@ -187,7 +184,7 @@ pub fn node_heartbeat_signing_payload(
 
 fn signing_payload<T: Serialize>(value: &T, issued_at: UnixMillis) -> serde_json::Result<Vec<u8>> {
     let mut payload = serde_json::to_vec(value)?;
-    payload.extend_from_slice(b"\ndomainry-node-proof-v1\n");
+    payload.extend_from_slice(b"\npraxis-node-proof-v1\n");
     payload.extend_from_slice(issued_at.0.to_string().as_bytes());
     Ok(payload)
 }
@@ -199,9 +196,6 @@ pub struct NodeHeartbeatResponse {
     pub acknowledged_sequence: u64,
     pub acknowledged_at: UnixMillis,
     pub commands: Vec<NodeCommand>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[cfg_attr(feature = "codegen", schemars(default))]
-    pub relay: Option<crate::RelayAccess>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -236,6 +230,8 @@ pub struct NodeDirectoryApiSchema {
 #[allow(clippy::large_enum_variant)]
 pub enum NodeCommand {
     Runtime(RuntimeLifecycleCommand),
+    ConnectRelay(crate::ConnectRelayCommand),
+    DisconnectRelay(crate::DisconnectRelayCommand),
     Snapshot(crate::SnapshotCommand),
     Migration(crate::MigrationCommand),
     RevokeLease(RevokeLeaseCommand),

@@ -13,6 +13,7 @@
       "$ref": "#/$defs/ResolveApprovalResult"
     }
   },
+  "additionalProperties": false,
   "required": [
     "request",
     "resolveCommand",
@@ -34,6 +35,7 @@
           "minimum": 0
         }
       },
+      "additionalProperties": false,
       "required": [
         "approvalId",
         "currentStatus",
@@ -73,17 +75,11 @@
         "requestedAt": {
           "$ref": "#/$defs/UnixMillis"
         },
-        "risk": {
-          "$ref": "#/$defs/ApprovalRisk"
-        },
         "runId": {
           "$ref": "#/$defs/RunId"
         },
         "title": {
           "type": "string"
-        },
-        "trustedDeviceRequired": {
-          "type": "boolean"
         },
         "version": {
           "type": "integer",
@@ -94,14 +90,13 @@
           "$ref": "#/$defs/WorkspaceId"
         }
       },
+      "additionalProperties": false,
       "required": [
         "approvalId",
         "workspaceId",
         "runId",
         "title",
         "description",
-        "risk",
-        "trustedDeviceRequired",
         "requestedAt",
         "version"
       ]
@@ -134,19 +129,12 @@
           "minimum": 0
         }
       },
+      "additionalProperties": false,
       "required": [
         "approvalId",
         "status",
         "resolvedAt",
         "version"
-      ]
-    },
-    "ApprovalRisk": {
-      "type": "string",
-      "enum": [
-        "low",
-        "medium",
-        "high"
       ]
     },
     "ApprovalStatus": {
@@ -159,6 +147,10 @@
         "cancelled"
       ]
     },
+    "CommandId": {
+      "description": "Idempotency identity of a lifecycle command.",
+      "type": "string"
+    },
     "DeviceId": {
       "description": "Identity of a user device.",
       "type": "string"
@@ -169,6 +161,9 @@
       "properties": {
         "approvalId": {
           "$ref": "#/$defs/ApprovalId"
+        },
+        "commandId": {
+          "$ref": "#/$defs/CommandId"
         },
         "decision": {
           "$ref": "#/$defs/ApprovalDecision"
@@ -185,7 +180,9 @@
           "$ref": "#/$defs/UnixMillis"
         }
       },
+      "additionalProperties": false,
       "required": [
+        "commandId",
         "approvalId",
         "expectedVersion",
         "deviceId",
@@ -283,7 +280,7 @@
       "format": "int64"
     },
     "WorkspaceId": {
-      "description": "Stable identity of a logical development computer.",
+      "description": "Stable identity of a logical code workspace inside a user Runtime.",
       "type": "string"
     }
   }

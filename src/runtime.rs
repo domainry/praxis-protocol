@@ -1,12 +1,10 @@
-use crate::{CommandId, LeaseId, NodeId, RuntimeId, UnixMillis, WorkspaceId};
+use crate::{CommandId, LeaseId, NodeId, RuntimeId, RuntimeOwnerKey, UnixMillis, WorkspaceId};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::BTreeMap;
 use std::fmt;
 
-pub const RUNTIME_BOOTSTRAP_VERSION: u16 = 10;
-pub const RUNTIME_CONVERSATION_CONTEXT_VERSION: &str = "domainry-runtime-conversation-v1";
-pub const RUNTIME_CONVERSATION_CONTEXT_AUDIENCE: &str = "domainry-code-runtime";
+pub const RUNTIME_BOOTSTRAP_VERSION: u16 = 14;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
@@ -14,32 +12,6 @@ pub const RUNTIME_CONVERSATION_CONTEXT_AUDIENCE: &str = "domainry-code-runtime";
 pub struct RuntimeRepositorySource {
     pub clone_url: String,
     pub revision: Option<String>,
-    pub credential_secret_id: Option<String>,
-}
-
-#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct RuntimeGitCredential {
-    pub username: String,
-    pub password: String,
-}
-
-impl fmt::Debug for RuntimeGitCredential {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        formatter
-            .debug_struct("RuntimeGitCredential")
-            .field("username", &"[redacted]")
-            .field("password", &"[redacted]")
-            .finish()
-    }
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct RuntimeRepositoryBootstrap {
-    pub clone_url: String,
-    pub revision: Option<String>,
-    pub credential: Option<RuntimeGitCredential>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -54,10 +26,6 @@ pub struct RuntimeModelRoute {
     #[cfg_attr(feature = "codegen", schemars(default))]
     #[cfg_attr(feature = "codegen", ts(type = "{ [key: string]: any }"))]
     pub params: BTreeMap<String, Value>,
-    pub credential_secret_id: Option<String>,
-    pub input_micros_per_million: i64,
-    pub output_micros_per_million: i64,
-    pub max_output_tokens: i64,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -127,130 +95,64 @@ pub struct ResolveCodingAgentAuthenticationRequest {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct RuntimeUsageScope {
-    pub tenant_id: String,
-    pub organization_id: String,
-    pub user_id: String,
-    pub role: String,
-    pub workspace_id: WorkspaceId,
-    pub model_id: String,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct RuntimeLaunchPolicy {
+pub struct RuntimeWorkspacePolicy {
     pub coding_agent: RuntimeCodingAgentRoute,
     pub model: RuntimeModelRoute,
-    pub usage: RuntimeUsageScope,
     pub repository: Option<RuntimeRepositorySource>,
+    pub workspace_disk_bytes: u64,
 }
 
-/// External Coding Agent selection injected by a trusted Node when a Runtime starts.
-///
-/// This type deliberately has no code-generation derives: it is an internal
-/// Node-to-Runtime message and must never become a Client API.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+/// One-time credential used by a Runtime to exchange its own ephemeral public key
+/// for a user-scoped DPoP principal. The private key is created inside the Runtime
+/// and is never part of this protocol.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct RuntimeCodingAgentBootstrap {
-    pub provider: String,
-    pub mode: CodingAgentMode,
+pub struct RuntimeIdentityBootstrap {
+    pub identity_endpoint: String,
+    pub bootstrap_id: String,
+    pub bootstrap_secret: String,
+    pub audience: String,
+    pub execution_profile: String,
+    pub expires_at: UnixMillis,
 }
 
-/// Model configuration and Secret values injected by a trusted Node.
-///
-/// This is separate from `RuntimeCodingAgentBootstrap`: an external Coding
-/// Agent Provider owns its tool loop, while this object identifies the model
-/// route and model credential selected by the Environment.
-#[derive(Clone, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct RuntimeModelBootstrap {
-    pub provider: String,
-    pub model: String,
-    #[serde(default)]
-    pub secrets: BTreeMap<String, Value>,
-}
-
-impl fmt::Debug for RuntimeModelBootstrap {
+impl fmt::Debug for RuntimeIdentityBootstrap {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter
-            .debug_struct("RuntimeModelBootstrap")
-            .field("provider", &self.provider)
-            .field("model", &self.model)
-            .field("secrets", &"[redacted]")
+            .debug_struct("RuntimeIdentityBootstrap")
+            .field("identity_endpoint", &self.identity_endpoint)
+            .field("bootstrap_id", &self.bootstrap_id)
+            .field("bootstrap_secret", &"[redacted]")
+            .field("audience", &self.audience)
+            .field("execution_profile", &self.execution_profile)
+            .field("expires_at", &self.expires_at)
             .finish()
     }
 }
 
-/// Guard configuration injected by a trusted Node and retained only in Runtime memory.
-///
-/// This type deliberately has no code-generation derives because the service token
-/// must never become part of a Client API.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct RuntimeGuardBootstrap {
-    pub endpoint: String,
-    pub service_token: String,
-    pub conversation_context_public_key: String,
-}
-
-/// Trusted Conversation identity injected by the Node from Control's launch policy.
-///
-/// This is deliberately separate from the Guard service credential. The credential
-/// authenticates the Runtime service, while this scope identifies the Workspace
-/// owner whose messages the Runtime is allowed to submit for admission.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct RuntimeConversationScope {
-    pub tenant_id: String,
-    pub organization_id: String,
-    pub user_id: String,
-    pub role_key: String,
-    pub workspace_id: WorkspaceId,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct RuntimeUsageBootstrap {
-    pub endpoint: String,
-    pub grant_token: String,
-    pub input_micros_per_million: i64,
-    pub output_micros_per_million: i64,
-    pub max_output_tokens: i64,
-}
-
-/// Code lifecycle event delivery configuration injected by a trusted Node.
-///
-/// The static application credential is retained only in Runtime memory and is
-/// exchanged at Identity for short-lived, tenant-scoped service tokens.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct RuntimeCodeEventBootstrap {
-    pub identity_endpoint: String,
-    pub event_endpoint: String,
-    pub application_key: String,
-    pub audience: String,
-    pub service_credential: String,
-    pub tenant_id: String,
-    pub organization_id: String,
-    pub recipient_user_id: String,
-    pub recipient_role: String,
-    pub workspace_id: WorkspaceId,
-}
-
 /// One-time bootstrap consumed and deleted before a Runtime opens its port.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct RuntimeBootstrap {
     pub version: u16,
     pub access_secret: String,
-    pub coding_agent: RuntimeCodingAgentBootstrap,
-    pub model: RuntimeModelBootstrap,
-    pub guard: RuntimeGuardBootstrap,
-    pub conversation: RuntimeConversationScope,
-    pub usage: RuntimeUsageBootstrap,
-    pub code_events: RuntimeCodeEventBootstrap,
-    pub repository: Option<RuntimeRepositoryBootstrap>,
+    pub runtime_id: RuntimeId,
+    pub runtime_owner_key: RuntimeOwnerKey,
+    pub identity: RuntimeIdentityBootstrap,
+}
+
+impl fmt::Debug for RuntimeBootstrap {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("RuntimeBootstrap")
+            .field("version", &self.version)
+            .field("access_secret", &"[redacted]")
+            .field("runtime_id", &self.runtime_id)
+            .field("runtime_owner_key", &self.runtime_owner_key)
+            .field("identity", &self.identity)
+            .finish()
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -274,7 +176,7 @@ pub struct OciImage {
 pub struct RuntimeResources {
     pub cpu_millis: u32,
     pub memory_bytes: u64,
-    pub workspace_disk_bytes: u64,
+    pub volume_bytes: u64,
     pub pids_limit: u32,
 }
 
@@ -288,13 +190,22 @@ pub struct RuntimeSpec {
     pub resources: RuntimeResources,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct RuntimeProfile {
+    pub execution_profile: String,
+    pub resources: RuntimeResources,
+    pub idle_timeout_seconds: Option<u32>,
+}
+
 /// Exclusive writer lease. Nodes must reject a command whose fencing token is stale.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct RuntimeLease {
     pub lease_id: LeaseId,
-    pub workspace_id: WorkspaceId,
+    pub runtime_owner_key: RuntimeOwnerKey,
     pub runtime_id: RuntimeId,
     pub node_id: NodeId,
     pub fencing_token: u64,
@@ -321,7 +232,7 @@ pub enum RuntimeStatus {
 #[serde(rename_all = "camelCase")]
 pub struct Runtime {
     pub runtime_id: RuntimeId,
-    pub workspace_id: WorkspaceId,
+    pub runtime_owner_key: RuntimeOwnerKey,
     pub node_id: NodeId,
     pub spec: RuntimeSpec,
     pub status: RuntimeStatus,
@@ -338,45 +249,39 @@ pub struct RuntimeAccess {
     pub expires_at: UnixMillis,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
-#[serde(rename_all = "snake_case")]
-pub enum RuntimeConversationSource {
-    Desktop,
-    Web,
-    Mobile,
-    Agent,
-    Automation,
-    Integration,
-    Api,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+/// Public half of the Runtime principal state reported through Node to Control.
+/// The DPoP private key never leaves the Runtime. Possession of this access token
+/// alone therefore does not authorize a request.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct RuntimeConversationContextClaims {
-    pub contract_version: String,
-    pub audience: String,
-    pub context_id: String,
+pub struct RuntimePrincipalAccess {
+    pub dpop_access_token: String,
+    pub expires_at: UnixMillis,
     pub tenant_id: String,
-    pub organization_id: String,
     pub user_id: String,
-    pub role_key: String,
+    pub runtime_id: RuntimeId,
+    pub execution_profile: String,
+    pub audience: String,
     pub authorization_revision: String,
-    pub capabilities: Vec<String>,
-    pub workspace_id: WorkspaceId,
-    pub device_id: String,
-    pub source: RuntimeConversationSource,
-    pub issued_at: UnixMillis,
-    pub expires_at: UnixMillis,
+    pub public_key_thumbprint: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct RuntimeConversationAccess {
-    pub token: String,
-    pub expires_at: UnixMillis,
+impl fmt::Debug for RuntimePrincipalAccess {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("RuntimePrincipalAccess")
+            .field("dpop_access_token", &"[redacted]")
+            .field("expires_at", &self.expires_at)
+            .field("tenant_id", &self.tenant_id)
+            .field("user_id", &self.user_id)
+            .field("runtime_id", &self.runtime_id)
+            .field("execution_profile", &self.execution_profile)
+            .field("audience", &self.audience)
+            .field("authorization_revision", &self.authorization_revision)
+            .field("public_key_thumbprint", &self.public_key_thumbprint)
+            .finish()
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -392,6 +297,9 @@ pub struct RuntimeObservation {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "codegen", schemars(default))]
     pub control_access: Option<RuntimeAccess>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "codegen", schemars(default))]
+    pub principal_access: Option<RuntimePrincipalAccess>,
     #[serde(default)]
     #[cfg_attr(feature = "codegen", schemars(default))]
     pub active_runs: Option<u32>,
@@ -411,7 +319,7 @@ pub struct WorkspaceConnection {
     pub access: RuntimeAccess,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "codegen", schemars(default))]
-    pub relay: Option<crate::RelayAccess>,
+    pub relay: Option<crate::RelayClientProxyAccess>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -441,7 +349,7 @@ pub struct CreateRuntimeCommand {
 pub struct StartRuntimeCommand {
     pub command_id: CommandId,
     pub lease: RuntimeLease,
-    pub launch: RuntimeLaunchPolicy,
+    pub identity: RuntimeIdentityBootstrap,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -480,6 +388,75 @@ pub struct RuntimeCommandResult {
     pub runtime: Runtime,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
+#[serde(rename_all = "snake_case")]
+pub enum RuntimeWorkspaceStatus {
+    Pending,
+    Preparing,
+    Ready,
+    Quiesced,
+    Failed,
+    Deleting,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct RuntimeWorkspace {
+    pub workspace_id: WorkspaceId,
+    pub policy_revision: String,
+    pub status: RuntimeWorkspaceStatus,
+    pub created_at: UnixMillis,
+    pub updated_at: UnixMillis,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
+#[serde(tag = "command", content = "params", rename_all = "snake_case")]
+#[allow(clippy::large_enum_variant)]
+pub enum RuntimeWorkspaceCommand {
+    Ensure(EnsureRuntimeWorkspaceCommand),
+    Quiesce(RuntimeWorkspaceIdentityCommand),
+    Resume(RuntimeWorkspaceIdentityCommand),
+    Delete(DeleteRuntimeWorkspaceCommand),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct EnsureRuntimeWorkspaceCommand {
+    pub command_id: CommandId,
+    pub workspace_id: WorkspaceId,
+    pub policy_revision: String,
+    pub policy: RuntimeWorkspacePolicy,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct RuntimeWorkspaceIdentityCommand {
+    pub command_id: CommandId,
+    pub workspace_id: WorkspaceId,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct DeleteRuntimeWorkspaceCommand {
+    pub command_id: CommandId,
+    pub workspace_id: WorkspaceId,
+    pub delete_data: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct RuntimeWorkspaceCommandResult {
+    pub command_id: CommandId,
+    pub workspace: RuntimeWorkspace,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -488,4 +465,180 @@ pub struct RuntimeApiSchema {
     pub response: RuntimeCommandResult,
     pub coding_agent_authentication: CodingAgentAuthentication,
     pub resolve_coding_agent_authentication: ResolveCodingAgentAuthenticationRequest,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct RuntimeWorkspaceApiSchema {
+    pub command: RuntimeWorkspaceCommand,
+    pub response: RuntimeWorkspaceCommandResult,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn identity_bootstrap_debug_redacts_secret() {
+        let bootstrap = RuntimeIdentityBootstrap {
+            identity_endpoint: "https://identity.example.test".to_owned(),
+            bootstrap_id: "rtb_test".to_owned(),
+            bootstrap_secret: "bootstrap-secret".to_owned(),
+            audience: "praxis-runtime".to_owned(),
+            execution_profile: "standard".to_owned(),
+            expires_at: UnixMillis(1_700_000_000_000),
+        };
+
+        let debug = format!("{bootstrap:?}");
+        assert!(debug.contains("[redacted]"));
+        assert!(!debug.contains("bootstrap-secret"));
+    }
+
+    #[test]
+    fn runtime_principal_debug_redacts_access_token() {
+        let access = RuntimePrincipalAccess {
+            dpop_access_token: "runtime-token".to_owned(),
+            expires_at: UnixMillis(1_700_000_000_000),
+            tenant_id: "tenant-1".to_owned(),
+            user_id: "user-1".to_owned(),
+            runtime_id: RuntimeId("runtime-1".to_owned()),
+            execution_profile: "standard".to_owned(),
+            audience: "praxis-runtime".to_owned(),
+            authorization_revision: "revision-1".to_owned(),
+            public_key_thumbprint: "thumbprint-1".to_owned(),
+        };
+
+        let debug = format!("{access:?}");
+        assert!(debug.contains("[redacted]"));
+        assert!(!debug.contains("runtime-token"));
+    }
+
+    #[test]
+    fn identity_bootstrap_rejects_unknown_fields() {
+        let error = serde_json::from_value::<RuntimeIdentityBootstrap>(serde_json::json!({
+            "identityEndpoint": "https://identity.example.test",
+            "bootstrapId": "rtb_test",
+            "bootstrapSecret": "bootstrap-secret",
+            "audience": "praxis-runtime",
+            "executionProfile": "standard",
+            "expiresAt": 1_700_000_000_000_i64,
+            "unexpected": true
+        }))
+        .unwrap_err();
+
+        assert!(error.to_string().contains("unknown field"));
+    }
+
+    #[test]
+    fn runtime_bootstrap_debug_redacts_all_bootstrap_secrets() {
+        let bootstrap = RuntimeBootstrap {
+            version: RUNTIME_BOOTSTRAP_VERSION,
+            access_secret: "runtime-http-secret".to_owned(),
+            runtime_id: RuntimeId("runtime-1".to_owned()),
+            runtime_owner_key: RuntimeOwnerKey("owner-1".to_owned()),
+            identity: RuntimeIdentityBootstrap {
+                identity_endpoint: "https://identity.example.test".to_owned(),
+                bootstrap_id: "rtb_test".to_owned(),
+                bootstrap_secret: "identity-bootstrap-secret".to_owned(),
+                audience: "praxis-runtime".to_owned(),
+                execution_profile: "standard".to_owned(),
+                expires_at: UnixMillis(1_700_000_000_000),
+            },
+        };
+
+        let debug = format!("{bootstrap:?}");
+        assert!(debug.contains("[redacted]"));
+        assert!(!debug.contains("runtime-http-secret"));
+        assert!(!debug.contains("identity-bootstrap-secret"));
+    }
+
+    #[test]
+    fn runtime_bootstrap_rejects_retired_enterprise_and_credential_fields() {
+        let base = serde_json::json!({
+            "version": RUNTIME_BOOTSTRAP_VERSION,
+            "accessSecret": "runtime-http-secret",
+            "runtimeId": "runtime-1",
+            "runtimeOwnerKey": "owner-1",
+            "identity": {
+                "identityEndpoint": "https://identity.example.test",
+                "bootstrapId": "rtb_test",
+                "bootstrapSecret": "identity-bootstrap-secret",
+                "audience": "praxis-runtime",
+                "executionProfile": "standard",
+                "expiresAt": 1_700_000_000_000_i64
+            }
+        });
+        assert!(serde_json::from_value::<RuntimeBootstrap>(base.clone()).is_ok());
+
+        for retired in [
+            "workspaceId",
+            "codingAgent",
+            "model",
+            "repository",
+            "guard",
+            "conversation",
+            "usage",
+            "codeEvents",
+        ] {
+            let mut value = base.clone();
+            value
+                .as_object_mut()
+                .unwrap()
+                .insert(retired.to_owned(), serde_json::json!({}));
+            assert!(
+                serde_json::from_value::<RuntimeBootstrap>(value)
+                    .unwrap_err()
+                    .to_string()
+                    .contains("unknown field"),
+                "{retired} must not re-enter Runtime bootstrap"
+            );
+        }
+
+        let lease = serde_json::json!({
+            "leaseId": "lease-1",
+            "runtimeOwnerKey": "owner-1",
+            "runtimeId": "runtime-1",
+            "nodeId": "node-1",
+            "fencingToken": 1,
+            "issuedAt": 1,
+            "expiresAt": 2
+        });
+        assert!(serde_json::from_value::<RuntimeLease>(lease.clone()).is_ok());
+
+        let mut workspace_bound_lease = lease;
+        workspace_bound_lease["workspaceId"] = serde_json::json!("workspace-1");
+        assert!(serde_json::from_value::<RuntimeLease>(workspace_bound_lease).is_err());
+    }
+
+    #[test]
+    fn workspace_policy_rejects_provider_and_repository_credentials() {
+        let policy = serde_json::json!({
+            "codingAgent": { "provider": "codex-acp", "mode": "auto" },
+            "model": {
+                "routeRevision": "route-1",
+                "modelId": "current",
+                "provider": "external_agent",
+                "providerModel": "current",
+                "params": {}
+            },
+            "repository": {
+                "cloneUrl": "https://example.test/owner/repository.git",
+                "revision": null
+            },
+            "workspaceDiskBytes": 1_000_000
+        });
+        assert!(serde_json::from_value::<RuntimeWorkspacePolicy>(policy.clone()).is_ok());
+
+        let mut model_secret = policy.clone();
+        model_secret["model"]["secrets"] = serde_json::json!({ "API_KEY": "forbidden" });
+        assert!(serde_json::from_value::<RuntimeWorkspacePolicy>(model_secret).is_err());
+
+        let mut repository_credential = policy;
+        repository_credential["repository"]["credential"] = serde_json::json!({
+            "username": "user",
+            "password": "forbidden"
+        });
+        assert!(serde_json::from_value::<RuntimeWorkspacePolicy>(repository_credential).is_err());
+    }
 }

@@ -10,6 +10,7 @@
       "$ref": "#/$defs/RunCommandResult"
     }
   },
+  "additionalProperties": false,
   "required": [
     "command",
     "response"
@@ -24,6 +25,7 @@
           "type": "string"
         }
       },
+      "additionalProperties": false,
       "required": [
         "mediaType",
         "body"
@@ -46,6 +48,7 @@
           "$ref": "#/$defs/RunId"
         }
       },
+      "additionalProperties": false,
       "required": [
         "runId"
       ]
@@ -96,6 +99,7 @@
           "$ref": "#/$defs/WorkspaceId"
         }
       },
+      "additionalProperties": false,
       "required": [
         "runId",
         "workspaceId",
@@ -113,6 +117,7 @@
           "$ref": "#/$defs/Run"
         }
       },
+      "additionalProperties": false,
       "required": [
         "commandId",
         "run"
@@ -131,6 +136,7 @@
           "type": "boolean"
         }
       },
+      "additionalProperties": false,
       "required": [
         "code",
         "message",
@@ -253,6 +259,7 @@
           "$ref": "#/$defs/WorkspaceId"
         }
       },
+      "additionalProperties": false,
       "required": [
         "commandId",
         "runId",
@@ -274,6 +281,7 @@
           "$ref": "#/$defs/RunId"
         }
       },
+      "additionalProperties": false,
       "required": [
         "commandId",
         "runId",
@@ -293,6 +301,7 @@
           "$ref": "#/$defs/RunId"
         }
       },
+      "additionalProperties": false,
       "required": [
         "commandId",
         "runId",
@@ -305,7 +314,7 @@
       "format": "int64"
     },
     "WorkspaceId": {
-      "description": "Stable identity of a logical development computer.",
+      "description": "Stable identity of a logical code workspace inside a user Runtime.",
       "type": "string"
     }
   }

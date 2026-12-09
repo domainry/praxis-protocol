@@ -10,6 +10,7 @@
       "$ref": "#/$defs/WorkspaceEventBatch"
     }
   },
+  "additionalProperties": false,
   "required": [
     "request",
     "response"
@@ -24,6 +25,7 @@
           "type": "string"
         }
       },
+      "additionalProperties": false,
       "required": [
         "mediaType",
         "body"
@@ -39,6 +41,7 @@
           "$ref": "#/$defs/AgentPayload"
         }
       },
+      "additionalProperties": false,
       "required": [
         "runId",
         "update"
@@ -70,17 +73,11 @@
         "requestedAt": {
           "$ref": "#/$defs/UnixMillis"
         },
-        "risk": {
-          "$ref": "#/$defs/ApprovalRisk"
-        },
         "runId": {
           "$ref": "#/$defs/RunId"
         },
         "title": {
           "type": "string"
-        },
-        "trustedDeviceRequired": {
-          "type": "boolean"
         },
         "version": {
           "type": "integer",
@@ -91,14 +88,13 @@
           "$ref": "#/$defs/WorkspaceId"
         }
       },
+      "additionalProperties": false,
       "required": [
         "approvalId",
         "workspaceId",
         "runId",
         "title",
         "description",
-        "risk",
-        "trustedDeviceRequired",
         "requestedAt",
         "version"
       ]
@@ -131,19 +127,12 @@
           "minimum": 0
         }
       },
+      "additionalProperties": false,
       "required": [
         "approvalId",
         "status",
         "resolvedAt",
         "version"
-      ]
-    },
-    "ApprovalRisk": {
-      "type": "string",
-      "enum": [
-        "low",
-        "medium",
-        "high"
       ]
     },
     "ApprovalStatus": {
@@ -154,13 +143,6 @@
         "denied",
         "expired",
         "cancelled"
-      ]
-    },
-    "CheckpointKind": {
-      "type": "string",
-      "enum": [
-        "agent_idle",
-        "run_completed"
       ]
     },
     "DeviceId": {
@@ -199,70 +181,11 @@
           "$ref": "#/$defs/WorkspaceId"
         }
       },
+      "additionalProperties": false,
       "required": [
         "workspaceId",
         "limit"
       ]
-    },
-    "Migration": {
-      "type": "object",
-      "properties": {
-        "createdAt": {
-          "$ref": "#/$defs/UnixMillis"
-        },
-        "migrationId": {
-          "$ref": "#/$defs/MigrationId"
-        },
-        "snapshotId": {
-          "$ref": "#/$defs/SnapshotId"
-        },
-        "sourceNodeId": {
-          "$ref": "#/$defs/NodeId"
-        },
-        "status": {
-          "$ref": "#/$defs/MigrationStatus"
-        },
-        "targetNodeId": {
-          "$ref": "#/$defs/NodeId"
-        },
-        "updatedAt": {
-          "$ref": "#/$defs/UnixMillis"
-        },
-        "workspaceId": {
-          "$ref": "#/$defs/WorkspaceId"
-        }
-      },
-      "required": [
-        "migrationId",
-        "workspaceId",
-        "snapshotId",
-        "sourceNodeId",
-        "targetNodeId",
-        "status",
-        "createdAt",
-        "updatedAt"
-      ]
-    },
-    "MigrationId": {
-      "description": "Identity of a Workspace migration attempt.",
-      "type": "string"
-    },
-    "MigrationStatus": {
-      "type": "string",
-      "enum": [
-        "planned",
-        "preparing",
-        "transferring",
-        "restoring",
-        "ready",
-        "committed",
-        "failed",
-        "cancelled"
-      ]
-    },
-    "NodeId": {
-      "description": "Stable identity of a node daemon installation.",
-      "type": "string"
     },
     "Run": {
       "type": "object",
@@ -310,6 +233,7 @@
           "$ref": "#/$defs/WorkspaceId"
         }
       },
+      "additionalProperties": false,
       "required": [
         "runId",
         "workspaceId",
@@ -330,6 +254,7 @@
           "type": "boolean"
         }
       },
+      "additionalProperties": false,
       "required": [
         "code",
         "message",
@@ -374,6 +299,7 @@
           "$ref": "#/$defs/RunId"
         }
       },
+      "additionalProperties": false,
       "required": [
         "runId",
         "previous",
@@ -381,7 +307,7 @@
       ]
     },
     "RuntimeId": {
-      "description": "Identity of one disposable Workspace runtime instance.",
+      "description": "Identity of one disposable user Runtime instance.",
       "type": "string"
     },
     "RuntimeStatus": {
@@ -416,104 +342,16 @@
           "$ref": "#/$defs/RuntimeId"
         }
       },
+      "additionalProperties": false,
       "required": [
         "runtimeId",
         "previous",
         "current"
       ]
     },
-    "SafeCheckpoint": {
-      "description": "Durable boundary at which no Shell process is promised to survive a move.",
-      "type": "object",
-      "properties": {
-        "completedRunId": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/RunId"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "createdAt": {
-          "$ref": "#/$defs/UnixMillis"
-        },
-        "eventSequence": {
-          "$ref": "#/$defs/EventSequence"
-        },
-        "kind": {
-          "$ref": "#/$defs/CheckpointKind"
-        }
-      },
-      "required": [
-        "kind",
-        "eventSequence",
-        "createdAt"
-      ]
-    },
     "SessionId": {
       "description": "Identity of an Agent conversation inside a Workspace.",
       "type": "string"
-    },
-    "Snapshot": {
-      "type": "object",
-      "properties": {
-        "checkpoint": {
-          "$ref": "#/$defs/SafeCheckpoint"
-        },
-        "contentDigest": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "createdAt": {
-          "$ref": "#/$defs/UnixMillis"
-        },
-        "sizeBytes": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "format": "uint64",
-          "minimum": 0
-        },
-        "snapshotId": {
-          "$ref": "#/$defs/SnapshotId"
-        },
-        "sourceNodeId": {
-          "$ref": "#/$defs/NodeId"
-        },
-        "status": {
-          "$ref": "#/$defs/SnapshotStatus"
-        },
-        "workspaceId": {
-          "$ref": "#/$defs/WorkspaceId"
-        }
-      },
-      "required": [
-        "snapshotId",
-        "workspaceId",
-        "sourceNodeId",
-        "checkpoint",
-        "status",
-        "createdAt"
-      ]
-    },
-    "SnapshotId": {
-      "description": "Identity of an immutable Workspace snapshot.",
-      "type": "string"
-    },
-    "SnapshotStatus": {
-      "type": "string",
-      "enum": [
-        "creating",
-        "ready",
-        "failed",
-        "deleting",
-        "deleted"
-      ]
     },
     "UnixMillis": {
       "description": "Milliseconds since the Unix epoch.",
@@ -549,6 +387,7 @@
           "$ref": "#/$defs/WorkspaceId"
         }
       },
+      "additionalProperties": false,
       "required": [
         "eventId",
         "workspaceId",
@@ -576,6 +415,7 @@
           "$ref": "#/$defs/WorkspaceId"
         }
       },
+      "additionalProperties": false,
       "required": [
         "workspaceId",
         "events",
@@ -696,43 +536,11 @@
             "event",
             "payload"
           ]
-        },
-        {
-          "type": "object",
-          "properties": {
-            "event": {
-              "type": "string",
-              "const": "snapshot_changed"
-            },
-            "payload": {
-              "$ref": "#/$defs/Snapshot"
-            }
-          },
-          "required": [
-            "event",
-            "payload"
-          ]
-        },
-        {
-          "type": "object",
-          "properties": {
-            "event": {
-              "type": "string",
-              "const": "migration_changed"
-            },
-            "payload": {
-              "$ref": "#/$defs/Migration"
-            }
-          },
-          "required": [
-            "event",
-            "payload"
-          ]
         }
       ]
     },
     "WorkspaceId": {
-      "description": "Stable identity of a logical development computer.",
+      "description": "Stable identity of a logical code workspace inside a user Runtime.",
       "type": "string"
     },
     "WorkspaceStatus": {
@@ -765,6 +573,7 @@
           ]
         }
       },
+      "additionalProperties": false,
       "required": [
         "previous",
         "current"

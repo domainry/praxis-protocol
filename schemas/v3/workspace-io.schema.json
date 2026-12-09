@@ -43,50 +43,19 @@
     "activity"
   ],
   "$defs": {
-    "CheckpointKind": {
-      "type": "string",
-      "enum": [
-        "agent_idle",
-        "run_completed"
-      ]
-    },
-    "EventSequence": {
-      "description": "Monotonic sequence within one Workspace event log.",
-      "type": "integer",
-      "format": "uint64",
-      "minimum": 0
-    },
-    "RunId": {
-      "description": "Identity of a durable Agent execution.",
-      "type": "string"
-    },
     "SafeCheckpoint": {
-      "description": "Durable boundary at which no Shell process is promised to survive a move.",
       "type": "object",
       "properties": {
-        "completedRunId": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/RunId"
-            },
-            {
-              "type": "null"
-            }
-          ]
+        "checkpointId": {
+          "type": "string"
         },
         "createdAt": {
           "$ref": "#/$defs/UnixMillis"
-        },
-        "eventSequence": {
-          "$ref": "#/$defs/EventSequence"
-        },
-        "kind": {
-          "$ref": "#/$defs/CheckpointKind"
         }
       },
+      "additionalProperties": false,
       "required": [
-        "kind",
-        "eventSequence",
+        "checkpointId",
         "createdAt"
       ]
     },

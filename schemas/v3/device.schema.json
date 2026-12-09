@@ -7,6 +7,7 @@
       "$ref": "#/$defs/TrustedApprovalRequest"
     }
   },
+  "additionalProperties": false,
   "required": [
     "trustedApprovalRequest"
   ],
@@ -22,6 +23,10 @@
       "description": "Identity of a multi-device approval request.",
       "type": "string"
     },
+    "CommandId": {
+      "description": "Idempotency identity of a lifecycle command.",
+      "type": "string"
+    },
     "DeviceAuthentication": {
       "type": "object",
       "properties": {
@@ -32,6 +37,7 @@
           "type": "string"
         }
       },
+      "additionalProperties": false,
       "required": [
         "issuedAt",
         "signature"
@@ -48,6 +54,9 @@
         "approvalId": {
           "$ref": "#/$defs/ApprovalId"
         },
+        "commandId": {
+          "$ref": "#/$defs/CommandId"
+        },
         "decision": {
           "$ref": "#/$defs/ApprovalDecision"
         },
@@ -63,7 +72,9 @@
           "$ref": "#/$defs/UnixMillis"
         }
       },
+      "additionalProperties": false,
       "required": [
+        "commandId",
         "approvalId",
         "expectedVersion",
         "deviceId",
@@ -84,6 +95,7 @@
           "$ref": "#/$defs/WorkspaceId"
         }
       },
+      "additionalProperties": false,
       "required": [
         "workspaceId",
         "command",
@@ -96,7 +108,7 @@
       "format": "int64"
     },
     "WorkspaceId": {
-      "description": "Stable identity of a logical development computer.",
+      "description": "Stable identity of a logical code workspace inside a user Runtime.",
       "type": "string"
     }
   }

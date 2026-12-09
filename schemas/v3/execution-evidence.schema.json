@@ -1,13 +1,13 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "DeliveryEvidenceApiSchema",
+  "title": "ExecutionEvidenceApiSchema",
   "type": "object",
   "properties": {
     "request": {
-      "$ref": "#/$defs/DeliveryEvidenceRequest"
+      "$ref": "#/$defs/ExecutionEvidenceRequest"
     },
     "response": {
-      "$ref": "#/$defs/DeliveryEvidence"
+      "$ref": "#/$defs/ExecutionEvidence"
     }
   },
   "additionalProperties": false,
@@ -16,38 +16,29 @@
     "response"
   ],
   "$defs": {
-    "DeliveryEvidence": {
+    "ExecutionEvidence": {
       "type": "object",
       "properties": {
         "contractVersion": {
           "type": "string"
         },
-        "deployment": {
-          "$ref": "#/$defs/DeliveryEvidenceCheck"
-        },
         "observedAt": {
           "$ref": "#/$defs/UnixMillis"
         },
         "pullRequest": {
-          "$ref": "#/$defs/DeliveryEvidencePullRequestStatus"
-        },
-        "release": {
-          "$ref": "#/$defs/DeliveryEvidenceCheck"
+          "$ref": "#/$defs/ExecutionPullRequestObservation"
         },
         "repository": {
-          "$ref": "#/$defs/DeliveryEvidenceRepository"
+          "$ref": "#/$defs/ExecutionRepositoryFact"
         },
         "runId": {
           "$ref": "#/$defs/RunId"
         },
         "runStatus": {
-          "$ref": "#/$defs/DeliveryEvidenceRunStatus"
+          "$ref": "#/$defs/ExecutionRunStatus"
         },
         "sessionId": {
           "$ref": "#/$defs/SessionId"
-        },
-        "tests": {
-          "$ref": "#/$defs/DeliveryEvidenceCheck"
         },
         "workspaceId": {
           "$ref": "#/$defs/WorkspaceId"
@@ -62,25 +53,30 @@
         "runStatus",
         "observedAt",
         "repository",
-        "pullRequest",
-        "tests",
-        "deployment",
-        "release"
+        "pullRequest"
       ]
     },
-    "DeliveryEvidenceCheck": {
+    "ExecutionEvidenceRequest": {
       "type": "object",
       "properties": {
-        "verificationStatus": {
-          "$ref": "#/$defs/DeliveryEvidenceVerificationStatus"
+        "expectedRunId": {
+          "$ref": "#/$defs/RunId"
+        },
+        "sessionId": {
+          "$ref": "#/$defs/SessionId"
+        },
+        "workspaceId": {
+          "$ref": "#/$defs/WorkspaceId"
         }
       },
       "additionalProperties": false,
       "required": [
-        "verificationStatus"
+        "workspaceId",
+        "sessionId",
+        "expectedRunId"
       ]
     },
-    "DeliveryEvidencePullRequest": {
+    "ExecutionPullRequestFact": {
       "type": "object",
       "properties": {
         "baseRefName": {
@@ -118,7 +114,7 @@
         "baseRefName"
       ]
     },
-    "DeliveryEvidencePullRequestStatus": {
+    "ExecutionPullRequestObservation": {
       "type": "object",
       "properties": {
         "provider": {
@@ -127,24 +123,20 @@
         "pullRequest": {
           "anyOf": [
             {
-              "$ref": "#/$defs/DeliveryEvidencePullRequest"
+              "$ref": "#/$defs/ExecutionPullRequestFact"
             },
             {
               "type": "null"
             }
           ]
-        },
-        "verificationStatus": {
-          "$ref": "#/$defs/DeliveryEvidenceVerificationStatus"
         }
       },
       "additionalProperties": false,
       "required": [
-        "verificationStatus",
         "provider"
       ]
     },
-    "DeliveryEvidenceRepository": {
+    "ExecutionRepositoryFact": {
       "type": "object",
       "properties": {
         "branch": {
@@ -174,39 +166,12 @@
         "observedChangeCount"
       ]
     },
-    "DeliveryEvidenceRequest": {
-      "type": "object",
-      "properties": {
-        "expectedRunId": {
-          "$ref": "#/$defs/RunId"
-        },
-        "sessionId": {
-          "$ref": "#/$defs/SessionId"
-        },
-        "workspaceId": {
-          "$ref": "#/$defs/WorkspaceId"
-        }
-      },
-      "additionalProperties": false,
-      "required": [
-        "workspaceId",
-        "sessionId",
-        "expectedRunId"
-      ]
-    },
-    "DeliveryEvidenceRunStatus": {
+    "ExecutionRunStatus": {
       "type": "string",
       "enum": [
         "completed",
         "failed",
         "cancelled"
-      ]
-    },
-    "DeliveryEvidenceVerificationStatus": {
-      "type": "string",
-      "enum": [
-        "verified",
-        "not_verified"
       ]
     },
     "RunId": {
@@ -223,7 +188,7 @@
       "format": "int64"
     },
     "WorkspaceId": {
-      "description": "Stable identity of a logical development computer.",
+      "description": "Stable identity of a logical code workspace inside a user Runtime.",
       "type": "string"
     }
   }
