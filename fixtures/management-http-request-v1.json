@@ -1,0 +1,75 @@
+{
+  "contractVersion": "praxis-management-http-request-fixtures-v1",
+  "cases": [
+    {
+      "name": "valid bearer mutation",
+      "method": "POST",
+      "path": "/api/test-management/v1/items",
+      "headers": [
+        ["Origin", "https://console.example.com"],
+        ["Authorization", "Bearer access-token"],
+        ["Content-Type", "application/json"],
+        ["Idempotency-Key", "request-a"]
+      ],
+      "body": "{\"name\":\"safe\"}",
+      "expectedStatus": 204,
+      "expectedCode": ""
+    },
+    {
+      "name": "mutation without origin",
+      "method": "POST",
+      "path": "/api/test-management/v1/items",
+      "headers": [
+        ["Authorization", "Bearer access-token"],
+        ["Content-Type", "application/json"],
+        ["Idempotency-Key", "request-a"]
+      ],
+      "body": "{\"name\":\"safe\"}",
+      "expectedStatus": 403,
+      "expectedCode": "management.origin_required"
+    },
+    {
+      "name": "untrusted origin",
+      "method": "POST",
+      "path": "/api/test-management/v1/items",
+      "headers": [
+        ["Origin", "https://console.example.com.attacker.invalid"],
+        ["Authorization", "Bearer access-token"],
+        ["Content-Type", "application/json"],
+        ["Idempotency-Key", "request-a"]
+      ],
+      "body": "{\"name\":\"safe\"}",
+      "expectedStatus": 403,
+      "expectedCode": "management.origin_forbidden"
+    },
+    {
+      "name": "duplicate authorization",
+      "method": "POST",
+      "path": "/api/test-management/v1/items",
+      "headers": [
+        ["Origin", "https://console.example.com"],
+        ["Authorization", "Bearer first"],
+        ["Authorization", "Bearer second"],
+        ["Content-Type", "application/json"],
+        ["Idempotency-Key", "request-a"]
+      ],
+      "body": "{\"name\":\"safe\"}",
+      "expectedStatus": 401,
+      "expectedCode": "management.authorization_invalid"
+    },
+    {
+      "name": "plain text markup",
+      "method": "POST",
+      "path": "/api/test-management/v1/items",
+      "headers": [
+        ["Origin", "https://console.example.com"],
+        ["Authorization", "Bearer access-token"],
+        ["Content-Type", "application/json"],
+        ["Idempotency-Key", "request-a"]
+      ],
+      "body": "{\"name\":\"<script>\"}",
+      "expectedStatus": 400,
+      "expectedCode": "management.body_field_invalid"
+    }
+  ]
+}

@@ -24,9 +24,12 @@
         "cors": {
           "mode": "exact_origins",
           "allowCredentials": false,
-          "allowedOrigins": ["https://console.example.com"]
+          "allowedOrigins": ["https://console.example.com"],
+          "requireOrigin": true
         },
         "csrf": "not_applicable_bearer_only",
+        "csrfHeaderName": null,
+        "allowedQueryParameters": [],
         "body": {
           "maximumBytes": 98304,
           "contentType": "application/json",
@@ -36,6 +39,7 @@
             {
               "jsonPointer": "/name",
               "kind": "plain_text",
+              "required": true,
               "minimumBytes": 1,
               "maximumBytes": 160,
               "allowedValues": [],
@@ -45,6 +49,7 @@
             {
               "jsonPointer": "/secret_value",
               "kind": "secret",
+              "required": true,
               "minimumBytes": 1,
               "maximumBytes": 65536,
               "allowedValues": [],
@@ -88,9 +93,12 @@
         "cors": {
           "mode": "exact_origins",
           "allowCredentials": false,
-          "allowedOrigins": ["https://console.example.com"]
+          "allowedOrigins": ["https://console.example.com"],
+          "requireOrigin": true
         },
         "csrf": "not_applicable_bearer_only",
+        "csrfHeaderName": null,
+        "allowedQueryParameters": [],
         "body": {
           "maximumBytes": 98304,
           "contentType": "application/json",

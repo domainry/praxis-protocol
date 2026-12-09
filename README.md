@@ -27,6 +27,7 @@
 - Node 注册与 Heartbeat 使用 `praxis-node-enrollment-v1` / `praxis-node-proof-v1` 域分离签名载荷；Control 下行命令使用 `praxis-control-node-command-v1` 和只含公钥的 `praxis-control-command-trust-bundle-v1`；Relay、Runtime 和 Service Principal 使用各自独立 Audience、Type 和 Purpose。
 - Ready Runtime 必须在签名 Heartbeat 内携带 `RuntimeLaunchReceipt`；Receipt 只包含 Docker inspect 得到的 Workload、Owner Volume、隔离 Network、启动时间和批准的 Image/安全/网络修订，不包含 Token、Endpoint、Prompt、代码或用户内容。
 - `ManagementEndpointSecurityPolicy` 是管理端路由的跨语言声明契约：每条路由必须固定 Audience、精确权限、凭证模式、CORS/CSRF、请求体及字段语义、幂等、版本前置条件、限流和审计事件。注册表拒绝空策略、重复 Policy ID 和重复 `Method + Path` 所有权；具体鉴权、输入处理和审计仍由各服务通过正式依赖实现，协议包不把安全判断下沉到前端。
+- Go Module 的 `managementhttp` 子包把该声明落实为 fail-closed 路由注册、Exact-Origin/Preflight、Bearer/Cookie/CSRF 请求形状、安全响应头和严格 JSON/字段语义校验。所有策略必须绑定 Handler 后才能取得可服务的 Handler；签名验 Token、在线 Reauthorization、Tenant/Data Scope、Rate Limit、Idempotency Receipt 和 Audit Persistence 仍由 Source Owner 组合正式 Identity Middleware 与自己的领域端口完成。
 
 ## 单一事实源
 
@@ -36,7 +37,9 @@ Rust 类型是协议源文件：
 - `schemas/v9/*.schema.json`：当前 v9 Rust 类型生成的 JSON Schema。
 - `packages/typescript/src/generated.ts`：同源生成的 TypeScript 类型。
 - `go`：独立发布为 `github.com/domainry/praxis-protocol/go/v9` 的 Go Module；版本常量和 Runtime 路径由同一生成入口写入，安全敏感 tagged union 使用私有载荷与严格 JSON 解码，调用方不能构造任意命令字段。
+- `go/managementhttp`：共享 Go 管理端 HTTP 执行包；只消费正式策略类型，不依赖具体 Identity/数据库/业务 Handler，也不处理 Prompt、代码、Diff、工具结果或 Provider Payload。
 - `fixtures/management-security-policy-v1.json`：Rust 与 Go 共用的管理端安全策略有效性样例，防止不同语言实现产生相反判定。
+- `fixtures/management-http-request-v1.json`：共享管理端 HTTP 请求安全夹具，固定缺失 Origin、后缀伪造 Origin、重复 Authorization 和 PlainText 标记注入等拒绝语义。
 
 生成并检查：
 

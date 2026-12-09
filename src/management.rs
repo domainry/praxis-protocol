@@ -96,6 +96,7 @@ pub struct ManagementCorsPolicy {
     pub mode: ManagementCorsMode,
     pub allow_credentials: bool,
     pub allowed_origins: Vec<String>,
+    pub require_origin: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -104,6 +105,7 @@ pub struct ManagementCorsPolicy {
 pub struct ManagementFieldPolicy {
     pub json_pointer: String,
     pub kind: ManagementContentKind,
+    pub required: bool,
     pub minimum_bytes: u64,
     pub maximum_bytes: u64,
     pub allowed_values: Vec<String>,
@@ -153,6 +155,8 @@ pub struct ManagementEndpointSecurityPolicy {
     pub credential_mode: ManagementCredentialMode,
     pub cors: ManagementCorsPolicy,
     pub csrf: ManagementCsrfMode,
+    pub csrf_header_name: Option<String>,
+    pub allowed_query_parameters: Vec<String>,
     pub body: ManagementBodyPolicy,
     pub idempotency: ManagementIdempotencyMode,
     pub expected_version_required: bool,
@@ -225,7 +229,8 @@ impl ManagementEndpointSecurityPolicy {
 
     fn validate_browser_security(&self) -> Result<(), &'static str> {
         match self.cors.mode {
-            ManagementCorsMode::Disabled if self.cors.allowed_origins.is_empty() => {}
+            ManagementCorsMode::Disabled
+                if self.cors.allowed_origins.is_empty() && !self.cors.require_origin => {}
             ManagementCorsMode::ExactOrigins
                 if !self.cors.allowed_origins.is_empty()
                     && unique_valid_origins(&self.cors.allowed_origins) => {}
@@ -234,6 +239,7 @@ impl ManagementEndpointSecurityPolicy {
         match self.credential_mode {
             ManagementCredentialMode::BearerOnly => {
                 if self.csrf != ManagementCsrfMode::NotApplicableBearerOnly
+                    || self.csrf_header_name.is_some()
                     || self.cors.allow_credentials
                 {
                     return Err("bearer management security policy is invalid");
@@ -241,8 +247,13 @@ impl ManagementEndpointSecurityPolicy {
             }
             ManagementCredentialMode::CookieSession => {
                 if self.csrf != ManagementCsrfMode::SessionBoundToken
+                    || self
+                        .csrf_header_name
+                        .as_deref()
+                        .is_none_or(|value| !valid_http_header_name(value))
                     || !self.cors.allow_credentials
                     || self.cors.mode != ManagementCorsMode::ExactOrigins
+                    || !self.cors.require_origin
                 {
                     return Err("cookie management security policy is invalid");
                 }
@@ -266,6 +277,12 @@ impl ManagementEndpointSecurityPolicy {
             }
         } else if self.idempotency != ManagementIdempotencyMode::Required {
             return Err("management mutation idempotency is required");
+        }
+        if self.allowed_query_parameters.len() > 64
+            || !unique_query_parameters(&self.allowed_query_parameters)
+            || !read && !self.allowed_query_parameters.is_empty()
+        {
+            return Err("management endpoint query policy is invalid");
         }
         Ok(())
     }
@@ -311,7 +328,12 @@ fn valid_field(field: &ManagementFieldPolicy) -> bool {
                 && field.allowed_origins.is_empty()
         }
         ManagementContentKind::Url => {
-            field.allowed_values.is_empty() && !field.allowed_schemes.is_empty()
+            field.allowed_values.is_empty()
+                && unique_url_schemes(&field.allowed_schemes)
+                && (!field.allowed_schemes.iter().any(|value| value == "http")
+                    || !field.allowed_origins.is_empty())
+                && (field.allowed_origins.is_empty()
+                    || unique_valid_origins(&field.allowed_origins))
         }
         _ => {
             field.allowed_values.is_empty()
@@ -329,6 +351,31 @@ fn valid_identifier(value: &str, maximum: usize) -> bool {
         && bytes
             .iter()
             .all(|byte| byte.is_ascii_alphanumeric() || matches!(*byte, b'.' | b'_' | b':' | b'-'))
+}
+
+fn unique_query_parameters(values: &[String]) -> bool {
+    let mut seen = BTreeSet::new();
+    values.iter().all(|value| {
+        !value.is_empty()
+            && value.len() <= 80
+            && value
+                .bytes()
+                .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'_')
+            && seen.insert(value.as_str())
+    })
+}
+
+fn valid_http_header_name(value: &str) -> bool {
+    !value.is_empty()
+        && value.len() <= 80
+        && value.bytes().all(|byte| {
+            byte.is_ascii_alphanumeric()
+                || matches!(
+                    byte,
+                    b'!' | b'#'
+                        ..=b'\'' | b'*' | b'+' | b'-' | b'.' | b'^' | b'_' | b'`' | b'|' | b'~'
+                )
+        })
 }
 
 fn valid_path_pattern(value: &str) -> bool {
@@ -377,7 +424,8 @@ fn valid_origin(value: &str) -> bool {
             && address
                 .bytes()
                 .all(|byte| byte.is_ascii_hexdigit() || matches!(byte, b':' | b'.'))
-            && valid_origin_port(suffix);
+            && valid_origin_port(suffix)
+            && (scheme == "https" || address == "::1");
     }
     let (host, valid_port) = authority
         .rsplit_once(':')
@@ -392,6 +440,16 @@ fn valid_origin(value: &str) -> bool {
             .bytes()
             .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'-'))
         && valid_port
+        && (scheme == "https" || matches!(host, "localhost" | "127.0.0.1"))
+}
+
+fn unique_url_schemes(values: &[String]) -> bool {
+    !values.is_empty()
+        && values.len() <= 2
+        && values
+            .iter()
+            .all(|value| matches!(value.as_str(), "https" | "http"))
+        && values.iter().collect::<BTreeSet<_>>().len() == values.len()
 }
 
 fn valid_origin_port(value: &str) -> bool {
@@ -444,8 +502,11 @@ mod tests {
                 mode: ManagementCorsMode::ExactOrigins,
                 allow_credentials: false,
                 allowed_origins: vec!["https://console.example.com".to_owned()],
+                require_origin: true,
             },
             csrf: ManagementCsrfMode::NotApplicableBearerOnly,
+            csrf_header_name: None,
+            allowed_query_parameters: vec![],
             body: ManagementBodyPolicy {
                 maximum_bytes: 96 << 10,
                 content_type: Some("application/json".to_owned()),
@@ -454,6 +515,7 @@ mod tests {
                 fields: vec![ManagementFieldPolicy {
                     json_pointer: "/name".to_owned(),
                     kind: ManagementContentKind::PlainText,
+                    required: true,
                     minimum_bytes: 1,
                     maximum_bytes: 160,
                     allowed_values: vec![],

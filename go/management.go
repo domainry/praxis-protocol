@@ -80,11 +80,13 @@ type ManagementCORSPolicy struct {
 	Mode             ManagementCORSMode `json:"mode"`
 	AllowCredentials bool               `json:"allowCredentials"`
 	AllowedOrigins   []string           `json:"allowedOrigins"`
+	RequireOrigin    bool               `json:"requireOrigin"`
 }
 
 type ManagementFieldPolicy struct {
 	JSONPointer    string                `json:"jsonPointer"`
 	Kind           ManagementContentKind `json:"kind"`
+	Required       bool                  `json:"required"`
 	MinimumBytes   uint64                `json:"minimumBytes"`
 	MaximumBytes   uint64                `json:"maximumBytes"`
 	AllowedValues  []string              `json:"allowedValues"`
@@ -122,6 +124,8 @@ type ManagementEndpointSecurityPolicy struct {
 	CredentialMode          ManagementCredentialMode  `json:"credentialMode"`
 	CORS                    ManagementCORSPolicy      `json:"cors"`
 	CSRF                    ManagementCSRFMode        `json:"csrf"`
+	CSRFHeaderName          *string                   `json:"csrfHeaderName"`
+	AllowedQueryParameters  []string                  `json:"allowedQueryParameters"`
 	Body                    ManagementBodyPolicy      `json:"body"`
 	Idempotency             ManagementIdempotencyMode `json:"idempotency"`
 	ExpectedVersionRequired bool                      `json:"expectedVersionRequired"`
@@ -174,7 +178,7 @@ func (policy ManagementEndpointSecurityPolicy) Validate() error {
 	if policy.CORS.Mode != ManagementCORSDisabled && policy.CORS.Mode != ManagementCORSExactOrigins {
 		return managementPolicyError("management CORS mode is invalid")
 	}
-	if policy.CORS.Mode == ManagementCORSDisabled && len(policy.CORS.AllowedOrigins) != 0 ||
+	if policy.CORS.Mode == ManagementCORSDisabled && (len(policy.CORS.AllowedOrigins) != 0 || policy.CORS.RequireOrigin) ||
 		policy.CORS.Mode == ManagementCORSExactOrigins && (len(policy.CORS.AllowedOrigins) == 0 || !uniqueManagementOrigins(policy.CORS.AllowedOrigins)) {
 		return managementPolicyError("management CORS policy is invalid")
 	}
@@ -188,11 +192,12 @@ func (policy ManagementEndpointSecurityPolicy) Validate() error {
 	}
 	switch policy.CredentialMode {
 	case ManagementCredentialBearerOnly:
-		if policy.CSRF != ManagementCSRFNotApplicableBearerOnly || policy.CORS.AllowCredentials {
+		if policy.CSRF != ManagementCSRFNotApplicableBearerOnly || policy.CSRFHeaderName != nil || policy.CORS.AllowCredentials {
 			return managementPolicyError("bearer management security policy is invalid")
 		}
 	case ManagementCredentialCookieSession:
-		if policy.CSRF != ManagementCSRFSessionBoundToken || !policy.CORS.AllowCredentials || policy.CORS.Mode != ManagementCORSExactOrigins {
+		if policy.CSRF != ManagementCSRFSessionBoundToken || policy.CSRFHeaderName == nil || !validManagementHTTPHeaderName(*policy.CSRFHeaderName) ||
+			!policy.CORS.AllowCredentials || policy.CORS.Mode != ManagementCORSExactOrigins || !policy.CORS.RequireOrigin {
 			return managementPolicyError("cookie management security policy is invalid")
 		}
 	default:
@@ -210,6 +215,10 @@ func (policy ManagementEndpointSecurityPolicy) Validate() error {
 		}
 	} else if policy.Idempotency != ManagementIdempotencyRequired {
 		return managementPolicyError("management mutation idempotency is required")
+	}
+	if len(policy.AllowedQueryParameters) > 64 || !uniqueManagementQueryParameters(policy.AllowedQueryParameters) ||
+		!read && len(policy.AllowedQueryParameters) != 0 {
+		return managementPolicyError("management endpoint query policy is invalid")
 	}
 	if !validManagementBody(policy.Body) {
 		return managementPolicyError("management body content policy is invalid")
@@ -254,7 +263,9 @@ func validManagementField(field ManagementFieldPolicy) bool {
 	case ManagementContentEnum:
 		return len(field.AllowedValues) > 0 && len(field.AllowedSchemes) == 0 && len(field.AllowedOrigins) == 0
 	case ManagementContentURL:
-		return len(field.AllowedValues) == 0 && len(field.AllowedSchemes) > 0
+		return len(field.AllowedValues) == 0 && uniqueManagementURLSchemes(field.AllowedSchemes) &&
+			(!managementContains(field.AllowedSchemes, "http") || len(field.AllowedOrigins) != 0) &&
+			(len(field.AllowedOrigins) == 0 || uniqueManagementOrigins(field.AllowedOrigins))
 	case ManagementContentOpaqueID, ManagementContentPlainText, ManagementContentMarkdown, ManagementContentRichText,
 		ManagementContentCode, ManagementContentTemplate, ManagementContentQuery, ManagementContentSecret:
 		return len(field.AllowedValues) == 0 && len(field.AllowedSchemes) == 0 && len(field.AllowedOrigins) == 0
@@ -294,6 +305,44 @@ func uniqueManagementIdentifiers(values []string, maximum int) bool {
 	return true
 }
 
+func uniqueManagementQueryParameters(values []string) bool {
+	seen := make(map[string]struct{}, len(values))
+	for _, value := range values {
+		if value == "" || len(value) > 80 {
+			return false
+		}
+		for index := 0; index < len(value); index++ {
+			character := value[index]
+			if character < 'a' || character > 'z' {
+				if character < '0' || character > '9' {
+					if character != '_' {
+						return false
+					}
+				}
+			}
+		}
+		if _, duplicate := seen[value]; duplicate {
+			return false
+		}
+		seen[value] = struct{}{}
+	}
+	return true
+}
+
+func validManagementHTTPHeaderName(value string) bool {
+	if value == "" || len(value) > 80 {
+		return false
+	}
+	for index := 0; index < len(value); index++ {
+		character := value[index]
+		if managementAlphaNumeric(character) || strings.ContainsRune("!#$%&'*+-.^_`|~", rune(character)) {
+			continue
+		}
+		return false
+	}
+	return true
+}
+
 func uniqueManagementOrigins(values []string) bool {
 	if len(values) > 64 {
 		return false
@@ -325,7 +374,7 @@ func validManagementOrigin(value string) bool {
 		if closing < 2 || !validManagementIPv6Literal(authority[1:closing]) {
 			return false
 		}
-		return validManagementOriginPort(authority[closing+1:])
+		return validManagementOriginPort(authority[closing+1:]) && (parts[0] == "https" || authority[1:closing] == "::1")
 	}
 	host := authority
 	if separator := strings.LastIndexByte(authority, ':'); separator >= 0 {
@@ -342,6 +391,23 @@ func validManagementOrigin(value string) bool {
 		if !managementAlphaNumeric(host[index]) && host[index] != '.' && host[index] != '-' {
 			return false
 		}
+	}
+	return parts[0] == "https" || host == "localhost" || host == "127.0.0.1"
+}
+
+func uniqueManagementURLSchemes(values []string) bool {
+	if len(values) == 0 || len(values) > 2 {
+		return false
+	}
+	seen := make(map[string]struct{}, len(values))
+	for _, value := range values {
+		if value != "https" && value != "http" {
+			return false
+		}
+		if _, duplicate := seen[value]; duplicate {
+			return false
+		}
+		seen[value] = struct{}{}
 	}
 	return true
 }
@@ -405,6 +471,15 @@ func uniqueManagementValues(values []string, maximumItems, maximumBytes int) boo
 		seen[value] = struct{}{}
 	}
 	return true
+}
+
+func managementContains(values []string, expected string) bool {
+	for _, value := range values {
+		if value == expected {
+			return true
+		}
+	}
+	return false
 }
 
 func hasManagementControl(value string) bool {

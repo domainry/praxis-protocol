@@ -125,13 +125,17 @@
         },
         "mode": {
           "$ref": "#/$defs/ManagementCorsMode"
+        },
+        "requireOrigin": {
+          "type": "boolean"
         }
       },
       "additionalProperties": false,
       "required": [
         "mode",
         "allowCredentials",
-        "allowedOrigins"
+        "allowedOrigins",
+        "requireOrigin"
       ]
     },
     "ManagementCredentialMode": {
@@ -159,6 +163,12 @@
     "ManagementEndpointSecurityPolicy": {
       "type": "object",
       "properties": {
+        "allowedQueryParameters": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
         "assurance": {
           "$ref": "#/$defs/ManagementAssurancePolicy"
         },
@@ -182,6 +192,12 @@
         },
         "csrf": {
           "$ref": "#/$defs/ManagementCsrfMode"
+        },
+        "csrfHeaderName": {
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "exactPermission": {
           "$ref": "#/$defs/ManagementPermission"
@@ -221,6 +237,7 @@
         "credentialMode",
         "cors",
         "csrf",
+        "allowedQueryParameters",
         "body",
         "idempotency",
         "expectedVersionRequired",
@@ -264,12 +281,16 @@
           "type": "integer",
           "format": "uint64",
           "minimum": 0
+        },
+        "required": {
+          "type": "boolean"
         }
       },
       "additionalProperties": false,
       "required": [
         "jsonPointer",
         "kind",
+        "required",
         "minimumBytes",
         "maximumBytes",
         "allowedValues",

@@ -14,11 +14,11 @@ func managementPolicyFixture() ManagementEndpointSecurityPolicy {
 		ExactPermission: ManagementPermission{Resource: "secret", Action: "manage_tenant"},
 		Assurance:       ManagementAssurancePolicy{MinimumACR: "urn:praxis:acr:1", ReauthorizationRequired: true},
 		CredentialMode:  ManagementCredentialBearerOnly,
-		CORS:            ManagementCORSPolicy{Mode: ManagementCORSExactOrigins, AllowedOrigins: []string{"https://console.example.com"}},
+		CORS:            ManagementCORSPolicy{Mode: ManagementCORSExactOrigins, AllowedOrigins: []string{"https://console.example.com"}, RequireOrigin: true},
 		CSRF:            ManagementCSRFNotApplicableBearerOnly,
 		Body: ManagementBodyPolicy{
 			MaximumBytes: 96 << 10, ContentType: &contentType, StrictJSON: true, DTOPolicyID: "secret.tenant.create.v1",
-			Fields: []ManagementFieldPolicy{{JSONPointer: "/name", Kind: ManagementContentPlainText, MinimumBytes: 1, MaximumBytes: 160}},
+			Fields: []ManagementFieldPolicy{{JSONPointer: "/name", Kind: ManagementContentPlainText, Required: true, MinimumBytes: 1, MaximumBytes: 160}},
 		},
 		Idempotency: ManagementIdempotencyRequired,
 		RateLimit:   ManagementRateLimitPolicy{MaximumRequests: 30, WindowSeconds: 60},
