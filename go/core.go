@@ -13,10 +13,13 @@ type WorkspaceID string
 type RuntimeOwnerKey string
 type NodeID string
 type RuntimeID string
+type SessionID string
+type RunID string
 type SnapshotID string
 type MigrationID string
 type CommandID string
 type LeaseID string
+type EventSequence uint64
 type UnixMillis int64
 
 type ProtocolVersion struct {

@@ -243,6 +243,13 @@ pub struct Runtime {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct RuntimeInstanceIdentity {
+    pub runtime_id: RuntimeId,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct RuntimeAccess {
     pub token: String,
@@ -472,6 +479,7 @@ pub struct RuntimeWorkspaceCommandResult {
 #[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct RuntimeApiSchema {
+    pub identity: RuntimeInstanceIdentity,
     pub command: RuntimeLifecycleCommand,
     pub response: RuntimeCommandResult,
     pub coding_agent_authentication: CodingAgentAuthentication,

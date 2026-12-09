@@ -214,6 +214,8 @@ export type RuntimeStatus = "requested" | "creating" | "starting" | "ready" | "s
 
 export type Runtime = { runtimeId: RuntimeId, runtimeOwnerKey: RuntimeOwnerKey, nodeId: NodeId, spec: RuntimeSpec, status: RuntimeStatus, lease: RuntimeLease, createdAt: UnixMillis, updatedAt: UnixMillis, };
 
+export type RuntimeInstanceIdentity = { runtimeId: RuntimeId, };
+
 export type RuntimeAccess = { token: string, expiresAt: UnixMillis, };
 
 export type RuntimePrincipalAccess = { dpopAccessToken: string, expiresAt: UnixMillis, tenantId: string, userId: string, runtimeId: RuntimeId, executionProfile: string, audience: string, fencingRevision: string, authorizationRevision: string, publicKeyThumbprint: string, };
@@ -238,7 +240,7 @@ export type InspectRuntimeCommand = { commandId: CommandId, runtimeId: RuntimeId
 
 export type RuntimeCommandResult = { commandId: CommandId, runtime: Runtime, };
 
-export type RuntimeApiSchema = { command: RuntimeLifecycleCommand, response: RuntimeCommandResult, codingAgentAuthentication: CodingAgentAuthentication, resolveCodingAgentAuthentication: ResolveCodingAgentAuthenticationRequest, };
+export type RuntimeApiSchema = { identity: RuntimeInstanceIdentity, command: RuntimeLifecycleCommand, response: RuntimeCommandResult, codingAgentAuthentication: CodingAgentAuthentication, resolveCodingAgentAuthentication: ResolveCodingAgentAuthenticationRequest, };
 
 export type RuntimeWorkspaceStatus = "pending" | "preparing" | "ready" | "quiesced" | "failed" | "deleting";
 

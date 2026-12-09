@@ -131,6 +131,10 @@ type Runtime struct {
 	UpdatedAt       UnixMillis      `json:"updatedAt"`
 }
 
+type RuntimeInstanceIdentity struct {
+	RuntimeID RuntimeID `json:"runtimeId"`
+}
+
 type RuntimeAccess struct {
 	Token     string     `json:"token"`
 	ExpiresAt UnixMillis `json:"expiresAt"`

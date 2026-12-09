@@ -48,6 +48,14 @@ func TestStrictDecodeRejectsUnknownPrincipalFields(t *testing.T) {
 	}
 }
 
+func TestRuntimeInstanceIdentityRejectsCallerAuthoredOwnership(t *testing.T) {
+	body := []byte(`{"runtimeId":"runtime-a","tenantId":"tenant-a"}`)
+	var identity RuntimeInstanceIdentity
+	if err := DecodeStrict(body, &identity); err == nil {
+		t.Fatal("Runtime identity accepted caller-authored Tenant")
+	}
+}
+
 func TestSensitiveValuesAreRedacted(t *testing.T) {
 	principal := RuntimePrincipalAccess{DPoPAccessToken: "runtime-token", RuntimeID: "runtime-a"}
 	bootstrap := RuntimeBootstrap{AccessSecret: "runtime-secret", Identity: RuntimeIdentityBootstrap{BootstrapSecret: "bootstrap-secret"}}

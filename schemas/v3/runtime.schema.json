@@ -9,6 +9,9 @@
     "command": {
       "$ref": "#/$defs/RuntimeLifecycleCommand"
     },
+    "identity": {
+      "$ref": "#/$defs/RuntimeInstanceIdentity"
+    },
     "resolveCodingAgentAuthentication": {
       "$ref": "#/$defs/ResolveCodingAgentAuthenticationRequest"
     },
@@ -17,6 +20,7 @@
     }
   },
   "required": [
+    "identity",
     "command",
     "response",
     "codingAgentAuthentication",
@@ -299,6 +303,18 @@
         "audience",
         "executionProfile",
         "expiresAt"
+      ]
+    },
+    "RuntimeInstanceIdentity": {
+      "type": "object",
+      "properties": {
+        "runtimeId": {
+          "$ref": "#/$defs/RuntimeId"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "runtimeId"
       ]
     },
     "RuntimeLease": {
