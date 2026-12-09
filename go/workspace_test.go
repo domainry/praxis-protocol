@@ -30,9 +30,9 @@ func TestWorkspaceCommandRoundTripsWithoutIdentityFields(t *testing.T) {
 	}
 }
 
-func TestWorkspaceCreateRejectsSelfReportedIdentity(t *testing.T) {
-	for _, field := range []string{"tenantId", "userId", "runtimeOwnerKey", "activeRuntimeId"} {
-		input := []byte(`{"command":"create","params":{"commandId":"command-a","workspaceId":"workspace-a","spec":{"displayName":"Repository","codingAgentProvider":"codex-acp","codingAgentMode":"auto","requestedModelId":null,"executionProfile":"standard","workspaceDiskBytes":1073741824,"repository":null,"` + field + `":"attacker"},"preferredNodeId":null}}`)
+func TestWorkspaceCreateRejectsSelfReportedIdentityAndRepositorySource(t *testing.T) {
+	for _, field := range []string{"tenantId", "userId", "runtimeOwnerKey", "activeRuntimeId", "repository", "cloneUrl", "credentialSecretId"} {
+		input := []byte(`{"command":"create","params":{"commandId":"command-a","workspaceId":"workspace-a","spec":{"displayName":"Repository","codingAgentProvider":"codex-acp","codingAgentMode":"auto","requestedModelId":null,"executionProfile":"standard","workspaceDiskBytes":1073741824,"` + field + `":"attacker"},"preferredNodeId":null}}`)
 		var decoded WorkspaceCommand
 		if err := DecodeStrict(input, &decoded); err == nil {
 			t.Fatalf("accepted self-reported %s", field)

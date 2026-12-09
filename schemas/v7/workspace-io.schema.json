@@ -1,0 +1,388 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WorkspaceIoApiSchema",
+  "type": "object",
+  "properties": {
+    "activity": {
+      "$ref": "#/$defs/WorkspaceActivity"
+    },
+    "diff": {
+      "$ref": "#/$defs/WorkspaceDiff"
+    },
+    "directory": {
+      "$ref": "#/$defs/WorkspaceDirectoryListing"
+    },
+    "file": {
+      "$ref": "#/$defs/WorkspaceFileContent"
+    },
+    "gitStatus": {
+      "$ref": "#/$defs/WorkspaceGitStatus"
+    },
+    "pullRequestStatus": {
+      "$ref": "#/$defs/WorkspacePullRequestStatus"
+    },
+    "serviceLog": {
+      "$ref": "#/$defs/WorkspaceServiceLog"
+    },
+    "terminalCommand": {
+      "$ref": "#/$defs/WorkspaceTerminalCommand"
+    },
+    "terminalResult": {
+      "$ref": "#/$defs/WorkspaceTerminalResult"
+    }
+  },
+  "required": [
+    "directory",
+    "file",
+    "diff",
+    "gitStatus",
+    "pullRequestStatus",
+    "terminalCommand",
+    "terminalResult",
+    "serviceLog",
+    "activity"
+  ],
+  "$defs": {
+    "SafeCheckpoint": {
+      "type": "object",
+      "properties": {
+        "checkpointId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "$ref": "#/$defs/UnixMillis"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "checkpointId",
+        "createdAt"
+      ]
+    },
+    "UnixMillis": {
+      "description": "Milliseconds since the Unix epoch.",
+      "type": "integer",
+      "format": "int64"
+    },
+    "WorkspaceActivity": {
+      "type": "object",
+      "properties": {
+        "activeRuns": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "safeCheckpoint": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SafeCheckpoint"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "activeRuns"
+      ]
+    },
+    "WorkspaceDiff": {
+      "type": "object",
+      "properties": {
+        "patch": {
+          "type": "string"
+        },
+        "truncated": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "patch",
+        "truncated"
+      ]
+    },
+    "WorkspaceDirectoryListing": {
+      "type": "object",
+      "properties": {
+        "entries": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/WorkspaceFileEntry"
+          }
+        },
+        "path": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "entries"
+      ]
+    },
+    "WorkspaceFileContent": {
+      "type": "object",
+      "properties": {
+        "content": {
+          "type": "string"
+        },
+        "encoding": {
+          "$ref": "#/$defs/WorkspaceFileEncoding"
+        },
+        "path": {
+          "type": "string"
+        },
+        "sizeBytes": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "truncated": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "path",
+        "encoding",
+        "content",
+        "sizeBytes",
+        "truncated"
+      ]
+    },
+    "WorkspaceFileEncoding": {
+      "type": "string",
+      "enum": [
+        "utf8",
+        "base64"
+      ]
+    },
+    "WorkspaceFileEntry": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/WorkspaceFileKind"
+        },
+        "modifiedAt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/UnixMillis"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "sizeBytes": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "path",
+        "name",
+        "kind",
+        "sizeBytes"
+      ]
+    },
+    "WorkspaceFileKind": {
+      "type": "string",
+      "enum": [
+        "file",
+        "directory",
+        "symlink"
+      ]
+    },
+    "WorkspaceGitChange": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "status"
+      ]
+    },
+    "WorkspaceGitStatus": {
+      "type": "object",
+      "properties": {
+        "branch": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "changes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/WorkspaceGitChange"
+          }
+        },
+        "head": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "remoteUrl": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "changes"
+      ]
+    },
+    "WorkspacePullRequest": {
+      "type": "object",
+      "properties": {
+        "baseRefName": {
+          "type": "string"
+        },
+        "headRefName": {
+          "type": "string"
+        },
+        "isDraft": {
+          "type": "boolean"
+        },
+        "number": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "state": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "number",
+        "title",
+        "state",
+        "url",
+        "isDraft",
+        "headRefName",
+        "baseRefName"
+      ]
+    },
+    "WorkspacePullRequestStatus": {
+      "type": "object",
+      "properties": {
+        "message": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "provider": {
+          "type": "string"
+        },
+        "pullRequest": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/WorkspacePullRequest"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "provider"
+      ]
+    },
+    "WorkspaceServiceLog": {
+      "type": "object",
+      "properties": {
+        "content": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "sizeBytes": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "truncated": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "path",
+        "content",
+        "sizeBytes",
+        "truncated"
+      ]
+    },
+    "WorkspaceTerminalCommand": {
+      "type": "object",
+      "properties": {
+        "command": {
+          "type": "string"
+        },
+        "cwd": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "timeoutSeconds": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "command",
+        "timeoutSeconds"
+      ]
+    },
+    "WorkspaceTerminalResult": {
+      "type": "object",
+      "properties": {
+        "exitCode": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "int32"
+        },
+        "stderr": {
+          "type": "string"
+        },
+        "stdout": {
+          "type": "string"
+        },
+        "truncated": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "stdout",
+        "stderr",
+        "truncated"
+      ]
+    }
+  }
+}

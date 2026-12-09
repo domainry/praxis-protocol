@@ -1,0 +1,488 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ConversationHttpApiSchema",
+  "type": "object",
+  "properties": {
+    "accepted": {
+      "$ref": "#/$defs/ConversationRunAccepted"
+    },
+    "createSessionRequest": {
+      "$ref": "#/$defs/CreateConversationSessionRequest"
+    },
+    "error": {
+      "$ref": "#/$defs/RuntimeErrorResponse"
+    },
+    "promptRequest": {
+      "$ref": "#/$defs/SubmitConversationPromptRequest"
+    },
+    "revision": {
+      "$ref": "#/$defs/ConversationRevision"
+    },
+    "session": {
+      "$ref": "#/$defs/ConversationSession"
+    },
+    "sessionList": {
+      "$ref": "#/$defs/ConversationSessionList"
+    },
+    "steerRequest": {
+      "$ref": "#/$defs/SteerConversationRunRequest"
+    },
+    "stopRequest": {
+      "$ref": "#/$defs/StopConversationRunRequest"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "createSessionRequest",
+    "session",
+    "sessionList",
+    "revision",
+    "promptRequest",
+    "steerRequest",
+    "stopRequest",
+    "accepted",
+    "error"
+  ],
+  "$defs": {
+    "CommandId": {
+      "description": "Idempotency identity of a lifecycle command.",
+      "type": "string"
+    },
+    "ConversationContentBlock": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "text": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string",
+              "const": "text"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "text"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "data": {
+              "type": "string"
+            },
+            "mimeType": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string",
+              "const": "image"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "mimeType",
+            "data"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "resource": {
+              "$ref": "#/$defs/ConversationTextResource"
+            },
+            "type": {
+              "type": "string",
+              "const": "resource"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "resource"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string",
+              "const": "resource_link"
+            },
+            "uri": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "name",
+            "uri"
+          ]
+        }
+      ]
+    },
+    "ConversationRevision": {
+      "type": "object",
+      "properties": {
+        "eventSequence": {
+          "$ref": "#/$defs/EventSequence"
+        },
+        "sessionId": {
+          "$ref": "#/$defs/SessionId"
+        },
+        "workspaceId": {
+          "$ref": "#/$defs/WorkspaceId"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "workspaceId",
+        "sessionId",
+        "eventSequence"
+      ]
+    },
+    "ConversationRunAccepted": {
+      "type": "object",
+      "properties": {
+        "messageId": {
+          "type": "string"
+        },
+        "runId": {
+          "$ref": "#/$defs/RunId"
+        },
+        "sessionId": {
+          "$ref": "#/$defs/SessionId"
+        },
+        "workspaceId": {
+          "$ref": "#/$defs/WorkspaceId"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "workspaceId",
+        "sessionId",
+        "runId",
+        "messageId"
+      ]
+    },
+    "ConversationSession": {
+      "type": "object",
+      "properties": {
+        "createdAt": {
+          "$ref": "#/$defs/UnixMillis"
+        },
+        "lastRun": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Run"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sessionId": {
+          "$ref": "#/$defs/SessionId"
+        },
+        "title": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "$ref": "#/$defs/UnixMillis"
+        },
+        "workspaceId": {
+          "$ref": "#/$defs/WorkspaceId"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "workspaceId",
+        "sessionId",
+        "title",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ConversationSessionList": {
+      "type": "object",
+      "properties": {
+        "sessions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ConversationSession"
+          }
+        },
+        "workspaceId": {
+          "$ref": "#/$defs/WorkspaceId"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "workspaceId",
+        "sessions"
+      ]
+    },
+    "ConversationTextResource": {
+      "type": "object",
+      "properties": {
+        "mimeType": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "text": {
+          "type": "string"
+        },
+        "uri": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "uri",
+        "text"
+      ]
+    },
+    "CreateConversationSessionRequest": {
+      "type": "object",
+      "properties": {
+        "tags": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {}
+        },
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "EventSequence": {
+      "description": "Monotonic sequence within one Workspace event log.",
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0
+    },
+    "Run": {
+      "type": "object",
+      "properties": {
+        "error": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RunError"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "finishedAt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/UnixMillis"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "runId": {
+          "$ref": "#/$defs/RunId"
+        },
+        "sessionId": {
+          "$ref": "#/$defs/SessionId"
+        },
+        "startedAt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/UnixMillis"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "$ref": "#/$defs/RunStatus"
+        },
+        "workspaceId": {
+          "$ref": "#/$defs/WorkspaceId"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "runId",
+        "workspaceId",
+        "sessionId",
+        "status"
+      ]
+    },
+    "RunError": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "retryable": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "message",
+        "retryable"
+      ]
+    },
+    "RunId": {
+      "description": "Identity of a durable Agent execution.",
+      "type": "string"
+    },
+    "RunStatus": {
+      "type": "string",
+      "enum": [
+        "queued",
+        "running",
+        "awaiting_input",
+        "completed",
+        "failed",
+        "cancelled"
+      ]
+    },
+    "RuntimeErrorCode": {
+      "type": "string",
+      "enum": [
+        "invalid_request",
+        "unauthorized",
+        "forbidden",
+        "not_found",
+        "conflict",
+        "conversation_revision_conflict",
+        "payload_too_large",
+        "timeout",
+        "admission_unavailable",
+        "upstream_unavailable",
+        "internal"
+      ]
+    },
+    "RuntimeErrorResponse": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/RuntimeErrorCode"
+        },
+        "message": {
+          "type": "string"
+        },
+        "retryable": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "message",
+        "retryable"
+      ]
+    },
+    "SessionId": {
+      "description": "Identity of an Agent conversation inside a Workspace.",
+      "type": "string"
+    },
+    "SteerConversationRunRequest": {
+      "type": "object",
+      "properties": {
+        "admissionArtifact": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "content": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ConversationContentBlock"
+          }
+        },
+        "expectedRunId": {
+          "$ref": "#/$defs/RunId"
+        },
+        "messageId": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "messageId",
+        "expectedRunId",
+        "content"
+      ]
+    },
+    "StopConversationRunRequest": {
+      "type": "object",
+      "properties": {
+        "commandId": {
+          "$ref": "#/$defs/CommandId"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "commandId",
+        "reason"
+      ]
+    },
+    "SubmitConversationPromptRequest": {
+      "type": "object",
+      "properties": {
+        "admissionArtifact": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "content": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ConversationContentBlock"
+          }
+        },
+        "messageId": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "messageId",
+        "content"
+      ]
+    },
+    "UnixMillis": {
+      "description": "Milliseconds since the Unix epoch.",
+      "type": "integer",
+      "format": "int64"
+    },
+    "WorkspaceId": {
+      "description": "Stable identity of a logical code workspace inside a user Runtime.",
+      "type": "string"
+    }
+  }
+}

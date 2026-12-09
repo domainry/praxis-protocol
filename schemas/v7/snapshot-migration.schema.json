@@ -1,0 +1,493 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SnapshotMigrationApiSchema",
+  "type": "object",
+  "properties": {
+    "migration": {
+      "$ref": "#/$defs/Migration"
+    },
+    "migrationCommand": {
+      "$ref": "#/$defs/MigrationCommand"
+    },
+    "snapshot": {
+      "$ref": "#/$defs/Snapshot"
+    },
+    "snapshotCommand": {
+      "$ref": "#/$defs/SnapshotCommand"
+    }
+  },
+  "required": [
+    "snapshotCommand",
+    "migrationCommand",
+    "snapshot",
+    "migration"
+  ],
+  "$defs": {
+    "AbortMigrationCommand": {
+      "type": "object",
+      "properties": {
+        "commandId": {
+          "$ref": "#/$defs/CommandId"
+        },
+        "migrationId": {
+          "$ref": "#/$defs/MigrationId"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "commandId",
+        "migrationId",
+        "reason"
+      ]
+    },
+    "CommandId": {
+      "description": "Idempotency identity of a lifecycle command.",
+      "type": "string"
+    },
+    "CreateSnapshotCommand": {
+      "type": "object",
+      "properties": {
+        "checkpoint": {
+          "$ref": "#/$defs/SafeCheckpoint"
+        },
+        "commandId": {
+          "$ref": "#/$defs/CommandId"
+        },
+        "lease": {
+          "$ref": "#/$defs/RuntimeLease"
+        },
+        "snapshotId": {
+          "$ref": "#/$defs/SnapshotId"
+        }
+      },
+      "required": [
+        "commandId",
+        "snapshotId",
+        "lease",
+        "checkpoint"
+      ]
+    },
+    "DeleteSnapshotCommand": {
+      "type": "object",
+      "properties": {
+        "commandId": {
+          "$ref": "#/$defs/CommandId"
+        },
+        "snapshotId": {
+          "$ref": "#/$defs/SnapshotId"
+        }
+      },
+      "required": [
+        "commandId",
+        "snapshotId"
+      ]
+    },
+    "InspectSnapshotCommand": {
+      "type": "object",
+      "properties": {
+        "commandId": {
+          "$ref": "#/$defs/CommandId"
+        },
+        "snapshotId": {
+          "$ref": "#/$defs/SnapshotId"
+        }
+      },
+      "required": [
+        "commandId",
+        "snapshotId"
+      ]
+    },
+    "LeaseId": {
+      "description": "Identity of a Runtime writer lease.",
+      "type": "string"
+    },
+    "Migration": {
+      "type": "object",
+      "properties": {
+        "createdAt": {
+          "$ref": "#/$defs/UnixMillis"
+        },
+        "migrationId": {
+          "$ref": "#/$defs/MigrationId"
+        },
+        "runtimeId": {
+          "$ref": "#/$defs/RuntimeId"
+        },
+        "runtimeOwnerKey": {
+          "$ref": "#/$defs/RuntimeOwnerKey"
+        },
+        "snapshotId": {
+          "$ref": "#/$defs/SnapshotId"
+        },
+        "sourceNodeId": {
+          "$ref": "#/$defs/NodeId"
+        },
+        "status": {
+          "$ref": "#/$defs/MigrationStatus"
+        },
+        "targetNodeId": {
+          "$ref": "#/$defs/NodeId"
+        },
+        "updatedAt": {
+          "$ref": "#/$defs/UnixMillis"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "migrationId",
+        "runtimeOwnerKey",
+        "runtimeId",
+        "snapshotId",
+        "sourceNodeId",
+        "targetNodeId",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MigrationCommand": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "command": {
+              "type": "string",
+              "const": "prepare"
+            },
+            "params": {
+              "$ref": "#/$defs/PrepareMigrationCommand"
+            }
+          },
+          "required": [
+            "command",
+            "params"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "command": {
+              "type": "string",
+              "const": "restore"
+            },
+            "params": {
+              "$ref": "#/$defs/RestoreMigrationCommand"
+            }
+          },
+          "required": [
+            "command",
+            "params"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "command": {
+              "type": "string",
+              "const": "commit"
+            },
+            "params": {
+              "$ref": "#/$defs/MigrationIdentityCommand"
+            }
+          },
+          "required": [
+            "command",
+            "params"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "command": {
+              "type": "string",
+              "const": "abort"
+            },
+            "params": {
+              "$ref": "#/$defs/AbortMigrationCommand"
+            }
+          },
+          "required": [
+            "command",
+            "params"
+          ]
+        }
+      ]
+    },
+    "MigrationId": {
+      "description": "Identity of a Runtime owner migration attempt.",
+      "type": "string"
+    },
+    "MigrationIdentityCommand": {
+      "type": "object",
+      "properties": {
+        "commandId": {
+          "$ref": "#/$defs/CommandId"
+        },
+        "migrationId": {
+          "$ref": "#/$defs/MigrationId"
+        }
+      },
+      "required": [
+        "commandId",
+        "migrationId"
+      ]
+    },
+    "MigrationStatus": {
+      "type": "string",
+      "enum": [
+        "planned",
+        "preparing",
+        "transferring",
+        "restoring",
+        "ready",
+        "committed",
+        "failed",
+        "cancelled"
+      ]
+    },
+    "NodeId": {
+      "description": "Stable identity of a node daemon installation.",
+      "type": "string"
+    },
+    "PrepareMigrationCommand": {
+      "type": "object",
+      "properties": {
+        "checkpoint": {
+          "$ref": "#/$defs/SafeCheckpoint"
+        },
+        "commandId": {
+          "$ref": "#/$defs/CommandId"
+        },
+        "migrationId": {
+          "$ref": "#/$defs/MigrationId"
+        },
+        "snapshotId": {
+          "$ref": "#/$defs/SnapshotId"
+        },
+        "sourceLease": {
+          "$ref": "#/$defs/RuntimeLease"
+        },
+        "targetNodeId": {
+          "$ref": "#/$defs/NodeId"
+        }
+      },
+      "required": [
+        "commandId",
+        "migrationId",
+        "sourceLease",
+        "targetNodeId",
+        "snapshotId",
+        "checkpoint"
+      ]
+    },
+    "RestoreMigrationCommand": {
+      "type": "object",
+      "properties": {
+        "commandId": {
+          "$ref": "#/$defs/CommandId"
+        },
+        "migrationId": {
+          "$ref": "#/$defs/MigrationId"
+        },
+        "snapshotId": {
+          "$ref": "#/$defs/SnapshotId"
+        },
+        "targetLease": {
+          "$ref": "#/$defs/RuntimeLease"
+        }
+      },
+      "required": [
+        "commandId",
+        "migrationId",
+        "snapshotId",
+        "targetLease"
+      ]
+    },
+    "RuntimeId": {
+      "description": "Identity of one disposable user Runtime instance.",
+      "type": "string"
+    },
+    "RuntimeLease": {
+      "description": "Exclusive writer lease. Nodes must reject a command whose fencing token is stale.",
+      "type": "object",
+      "properties": {
+        "expiresAt": {
+          "$ref": "#/$defs/UnixMillis"
+        },
+        "fencingToken": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "issuedAt": {
+          "$ref": "#/$defs/UnixMillis"
+        },
+        "leaseId": {
+          "$ref": "#/$defs/LeaseId"
+        },
+        "nodeId": {
+          "$ref": "#/$defs/NodeId"
+        },
+        "runtimeId": {
+          "$ref": "#/$defs/RuntimeId"
+        },
+        "runtimeOwnerKey": {
+          "$ref": "#/$defs/RuntimeOwnerKey"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "leaseId",
+        "runtimeOwnerKey",
+        "runtimeId",
+        "nodeId",
+        "fencingToken",
+        "issuedAt",
+        "expiresAt"
+      ]
+    },
+    "RuntimeOwnerKey": {
+      "description": "Opaque stable identity of one tenant/user/execution-profile Runtime owner.",
+      "type": "string"
+    },
+    "SafeCheckpoint": {
+      "type": "object",
+      "properties": {
+        "checkpointId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "$ref": "#/$defs/UnixMillis"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "checkpointId",
+        "createdAt"
+      ]
+    },
+    "Snapshot": {
+      "type": "object",
+      "properties": {
+        "checkpoint": {
+          "$ref": "#/$defs/SafeCheckpoint"
+        },
+        "contentDigest": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "createdAt": {
+          "$ref": "#/$defs/UnixMillis"
+        },
+        "runtimeId": {
+          "$ref": "#/$defs/RuntimeId"
+        },
+        "runtimeOwnerKey": {
+          "$ref": "#/$defs/RuntimeOwnerKey"
+        },
+        "sizeBytes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "minimum": 0
+        },
+        "snapshotId": {
+          "$ref": "#/$defs/SnapshotId"
+        },
+        "sourceNodeId": {
+          "$ref": "#/$defs/NodeId"
+        },
+        "status": {
+          "$ref": "#/$defs/SnapshotStatus"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "snapshotId",
+        "runtimeOwnerKey",
+        "runtimeId",
+        "sourceNodeId",
+        "checkpoint",
+        "status",
+        "createdAt"
+      ]
+    },
+    "SnapshotCommand": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "command": {
+              "type": "string",
+              "const": "create"
+            },
+            "params": {
+              "$ref": "#/$defs/CreateSnapshotCommand"
+            }
+          },
+          "required": [
+            "command",
+            "params"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "command": {
+              "type": "string",
+              "const": "delete"
+            },
+            "params": {
+              "$ref": "#/$defs/DeleteSnapshotCommand"
+            }
+          },
+          "required": [
+            "command",
+            "params"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "command": {
+              "type": "string",
+              "const": "inspect"
+            },
+            "params": {
+              "$ref": "#/$defs/InspectSnapshotCommand"
+            }
+          },
+          "required": [
+            "command",
+            "params"
+          ]
+        }
+      ]
+    },
+    "SnapshotId": {
+      "description": "Identity of an immutable Runtime owner volume snapshot.",
+      "type": "string"
+    },
+    "SnapshotStatus": {
+      "type": "string",
+      "enum": [
+        "creating",
+        "ready",
+        "failed",
+        "deleting",
+        "deleted"
+      ]
+    },
+    "UnixMillis": {
+      "description": "Milliseconds since the Unix epoch.",
+      "type": "integer",
+      "format": "int64"
+    }
+  }
+}

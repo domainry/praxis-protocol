@@ -5,9 +5,19 @@ import (
 	"fmt"
 )
 
-type RuntimeRepositorySource struct {
-	CloneURL string  `json:"cloneUrl"`
-	Revision *string `json:"revision"`
+type RuntimeRepositoryAccess string
+
+const (
+	RuntimeRepositoryReadOnly  RuntimeRepositoryAccess = "read_only"
+	RuntimeRepositoryReadWrite RuntimeRepositoryAccess = "read_write"
+)
+
+type RuntimeRepositoryRoute struct {
+	BrokerOrigin        string                  `json:"brokerOrigin"`
+	RepositoryBindingID RepositoryBindingID     `json:"repositoryBindingId"`
+	BindingRevision     string                  `json:"bindingRevision"`
+	CheckoutRevision    *string                 `json:"checkoutRevision"`
+	Access              RuntimeRepositoryAccess `json:"access"`
 }
 
 type CodingAgentMode string
@@ -127,9 +137,9 @@ func (value *RuntimeExecutionRoute) UnmarshalJSON(data []byte) error {
 }
 
 type RuntimeWorkspacePolicy struct {
-	Execution          RuntimeExecutionRoute    `json:"execution"`
-	Repository         *RuntimeRepositorySource `json:"repository"`
-	WorkspaceDiskBytes uint64                   `json:"workspaceDiskBytes"`
+	Execution          RuntimeExecutionRoute   `json:"execution"`
+	Repository         *RuntimeRepositoryRoute `json:"repository"`
+	WorkspaceDiskBytes uint64                  `json:"workspaceDiskBytes"`
 }
 
 type RuntimeIdentityBootstrap struct {

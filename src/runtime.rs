@@ -1,4 +1,7 @@
-use crate::{CommandId, LeaseId, NodeId, RuntimeId, RuntimeOwnerKey, UnixMillis, WorkspaceId};
+use crate::{
+    CommandId, LeaseId, NodeId, RepositoryBindingId, RuntimeId, RuntimeOwnerKey, UnixMillis,
+    WorkspaceId,
+};
 use serde::{Deserialize, Serialize};
 use std::fmt;
 
@@ -6,10 +9,21 @@ pub const RUNTIME_BOOTSTRAP_VERSION: u16 = 14;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
+#[serde(rename_all = "snake_case", deny_unknown_fields)]
+pub enum RuntimeRepositoryAccess {
+    ReadOnly,
+    ReadWrite,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct RuntimeRepositorySource {
-    pub clone_url: String,
-    pub revision: Option<String>,
+pub struct RuntimeRepositoryRoute {
+    pub broker_origin: String,
+    pub repository_binding_id: RepositoryBindingId,
+    pub binding_revision: String,
+    pub checkout_revision: Option<String>,
+    pub access: RuntimeRepositoryAccess,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -120,7 +134,7 @@ pub struct ResolveCodingAgentAuthenticationRequest {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct RuntimeWorkspacePolicy {
     pub execution: RuntimeExecutionRoute,
-    pub repository: Option<RuntimeRepositorySource>,
+    pub repository: Option<RuntimeRepositoryRoute>,
     pub workspace_disk_bytes: u64,
 }
 
@@ -686,8 +700,11 @@ mod tests {
                 "route": { "provider": "codex-acp", "mode": "auto", "model": null }
             },
             "repository": {
-                "cloneUrl": "https://example.test/owner/repository.git",
-                "revision": null
+                "brokerOrigin": "https://git.example.test",
+                "repositoryBindingId": "repository-1",
+                "bindingRevision": "sha256:0123456789abcdef",
+                "checkoutRevision": "main",
+                "access": "read_write"
             },
             "workspaceDiskBytes": 1_000_000
         });
@@ -714,11 +731,18 @@ mod tests {
         native_secret["execution"]["route"]["credential"] = serde_json::json!("forbidden");
         assert!(serde_json::from_value::<RuntimeWorkspacePolicy>(native_secret).is_err());
 
-        let mut repository_credential = external_agent;
-        repository_credential["repository"]["credential"] = serde_json::json!({
-            "username": "user",
-            "password": "forbidden"
-        });
-        assert!(serde_json::from_value::<RuntimeWorkspacePolicy>(repository_credential).is_err());
+        for forbidden in [
+            "cloneUrl",
+            "upstreamUrl",
+            "credentialSecretId",
+            "providerToken",
+        ] {
+            let mut repository_credential = external_agent.clone();
+            repository_credential["repository"][forbidden] = serde_json::json!("forbidden");
+            assert!(
+                serde_json::from_value::<RuntimeWorkspacePolicy>(repository_credential).is_err(),
+                "{forbidden} must not enter a Runtime repository route"
+            );
+        }
     }
 }

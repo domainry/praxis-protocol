@@ -19,11 +19,6 @@ const (
 	WorkspaceDeleting    WorkspaceStatus = "deleting"
 )
 
-type RepositorySource struct {
-	CloneURL string  `json:"cloneUrl"`
-	Revision *string `json:"revision"`
-}
-
 type WorkspaceSpec struct {
 	DisplayName         string               `json:"displayName"`
 	CodingAgentProvider string               `json:"codingAgentProvider"`
@@ -34,7 +29,6 @@ type WorkspaceSpec struct {
 	RepositoryBindingID *RepositoryBindingID `json:"repositoryBindingId,omitempty"`
 	EnvironmentID       *EnvironmentID       `json:"environmentId,omitempty"`
 	BudgetID            *string              `json:"budgetId,omitempty"`
-	Repository          *RepositorySource    `json:"repository"`
 }
 
 type Workspace struct {

@@ -1,0 +1,212 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ControlPrincipalApiSchema",
+  "type": "object",
+  "properties": {
+    "principal": {
+      "$ref": "#/$defs/ControlPrincipalContext"
+    }
+  },
+  "required": [
+    "principal"
+  ],
+  "$defs": {
+    "ControlDataScope": {
+      "type": "string",
+      "enum": [
+        "all",
+        "owner",
+        "org",
+        "org_child",
+        "target_org"
+      ]
+    },
+    "ControlDeviceAssertion": {
+      "type": "object",
+      "properties": {
+        "deviceId": {
+          "$ref": "#/$defs/DeviceId"
+        },
+        "keyFingerprint": {
+          "type": "string"
+        },
+        "platform": {
+          "type": "string"
+        },
+        "publicKey": {
+          "type": "string"
+        },
+        "trust": {
+          "$ref": "#/$defs/ControlDeviceTrust"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "deviceId",
+        "platform",
+        "trust",
+        "keyFingerprint",
+        "publicKey"
+      ]
+    },
+    "ControlDeviceTrust": {
+      "type": "string",
+      "enum": [
+        "registered",
+        "trusted",
+        "restricted"
+      ]
+    },
+    "ControlPermissionGrant": {
+      "type": "object",
+      "properties": {
+        "dataScopes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ControlDataScope"
+          }
+        },
+        "permission": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "permission",
+        "dataScopes"
+      ]
+    },
+    "ControlPrincipalContext": {
+      "type": "object",
+      "properties": {
+        "audience": {
+          "type": "string"
+        },
+        "authorizationRevision": {
+          "type": "string"
+        },
+        "capabilities": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "contractVersion": {
+          "type": "string"
+        },
+        "device": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ControlDeviceAssertion"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "expiresAt": {
+          "$ref": "#/$defs/UnixMillis"
+        },
+        "grant": {
+          "$ref": "#/$defs/ControlPermissionGrant"
+        },
+        "issuedAt": {
+          "$ref": "#/$defs/UnixMillis"
+        },
+        "issuer": {
+          "type": "string"
+        },
+        "organizationId": {
+          "type": "string"
+        },
+        "organizationScopeIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "requestId": {
+          "type": "string"
+        },
+        "requestMethod": {
+          "type": "string"
+        },
+        "requestTarget": {
+          "type": "string"
+        },
+        "roleKey": {
+          "type": "string"
+        },
+        "service": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ControlServiceAssertion"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "tenantId": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "contractVersion",
+        "issuer",
+        "audience",
+        "tenantId",
+        "userId",
+        "roleKey",
+        "authorizationRevision",
+        "organizationId",
+        "organizationScopeIds",
+        "capabilities",
+        "grant",
+        "requestId",
+        "requestMethod",
+        "requestTarget",
+        "issuedAt",
+        "expiresAt"
+      ]
+    },
+    "ControlServiceAssertion": {
+      "type": "object",
+      "properties": {
+        "source": {
+          "$ref": "#/$defs/ControlServiceSource"
+        },
+        "subjectId": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "subjectId",
+        "source"
+      ]
+    },
+    "ControlServiceSource": {
+      "type": "string",
+      "enum": [
+        "runtime",
+        "agent",
+        "automation",
+        "integration"
+      ]
+    },
+    "DeviceId": {
+      "description": "Identity of a user device.",
+      "type": "string"
+    },
+    "UnixMillis": {
+      "description": "Milliseconds since the Unix epoch.",
+      "type": "integer",
+      "format": "int64"
+    }
+  }
+}

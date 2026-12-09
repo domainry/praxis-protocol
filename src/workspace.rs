@@ -21,14 +21,6 @@ pub enum WorkspaceStatus {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
-#[serde(rename_all = "camelCase")]
-pub struct RepositorySource {
-    pub clone_url: String,
-    pub revision: Option<String>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct WorkspaceSpec {
     pub display_name: String,
@@ -46,7 +38,6 @@ pub struct WorkspaceSpec {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "codegen", schemars(default))]
     pub budget_id: Option<String>,
-    pub repository: Option<RepositorySource>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -180,8 +171,7 @@ mod tests {
                 "codingAgentMode": "auto",
                 "requestedModelId": null,
                 "executionProfile": "standard",
-                "workspaceDiskBytes": 1000000,
-                "repository": null
+                "workspaceDiskBytes": 1000000
             },
             "preferredNodeId": null
         });
