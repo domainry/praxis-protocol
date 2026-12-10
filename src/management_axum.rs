@@ -909,6 +909,13 @@ fn pointer_matches(pattern: &str, pointer: &str) -> bool {
         .trim_start_matches('/')
         .split('/')
         .collect::<Vec<_>>();
+    if patterns.last() == Some(&"**") {
+        let prefix = &patterns[..patterns.len() - 1];
+        return pointers.len() > prefix.len()
+            && prefix.iter().zip(&pointers).all(|(pattern, value)| {
+                *pattern == *value || *pattern == "*" && valid_decimal_index(value)
+            });
+    }
     patterns.len() == pointers.len()
         && patterns.iter().zip(pointers).all(|(pattern, value)| {
             *pattern == value || *pattern == "*" && valid_decimal_index(value)
@@ -919,6 +926,12 @@ fn values_at_pointer_pattern<'a>(value: &'a Value, pointer: &str) -> Vec<&'a Val
     let mut current = vec![value];
     for token in pointer.trim_start_matches('/').split('/') {
         let mut next = Vec::new();
+        if token == "**" {
+            for value in current {
+                collect_string_values(value, &mut next);
+            }
+            return next;
+        }
         for value in current {
             if token == "*" {
                 if let Value::Array(values) = value {
@@ -947,6 +960,23 @@ fn values_at_pointer_pattern<'a>(value: &'a Value, pointer: &str) -> Vec<&'a Val
         current = next;
     }
     current
+}
+
+fn collect_string_values<'a>(value: &'a Value, result: &mut Vec<&'a Value>) {
+    match value {
+        Value::String(_) => result.push(value),
+        Value::Array(values) => {
+            for value in values {
+                collect_string_values(value, result);
+            }
+        }
+        Value::Object(values) => {
+            for value in values.values() {
+                collect_string_values(value, result);
+            }
+        }
+        _ => {}
+    }
 }
 
 fn escape_pointer(value: &str) -> String {
@@ -1362,6 +1392,24 @@ mod tests {
                 allowed_origins: vec![],
             },
         ];
+        validate_json_body(serde_json::to_vec(&value).unwrap().as_slice(), &fields).unwrap();
+    }
+
+    #[test]
+    fn recursive_tail_matches_only_string_leaves_in_declared_subtree() {
+        let value = serde_json::json!({
+            "rules": [{"condition": {"logic": "and", "conditions": [{"operator": "regex", "value": "<script>"}]}}]
+        });
+        let fields = vec![ManagementFieldPolicy {
+            json_pointer: "/rules/*/condition/**".to_owned(),
+            kind: ManagementContentKind::Query,
+            required: true,
+            minimum_bytes: 1,
+            maximum_bytes: 4096,
+            allowed_values: vec![],
+            allowed_schemes: vec![],
+            allowed_origins: vec![],
+        }];
         validate_json_body(serde_json::to_vec(&value).unwrap().as_slice(), &fields).unwrap();
     }
 }

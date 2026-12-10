@@ -55,7 +55,11 @@ func TestManagementArrayWildcardFieldPointerIsValid(t *testing.T) {
 	if err := value.Validate(); err != nil {
 		t.Fatalf("wildcard field policy: %v", err)
 	}
-	value.Body.Fields[0].JSONPointer = "/rules/**/name"
+	value.Body.Fields[0].JSONPointer = "/rules/*/condition/**"
+	if err := value.Validate(); err != nil {
+		t.Fatalf("recursive field policy: %v", err)
+	}
+	value.Body.Fields[0].JSONPointer = "/rules/**/condition"
 	if err := value.Validate(); err == nil {
 		t.Fatal("invalid wildcard field policy was accepted")
 	}

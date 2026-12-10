@@ -72,6 +72,24 @@ func TestDecodeStrictJSONAppliesArrayWildcardFieldSemantics(t *testing.T) {
 	}
 }
 
+func TestDecodeStrictJSONAppliesRecursiveQueryFieldSemantics(t *testing.T) {
+	policy := mutationPolicy()
+	policy.Body.Fields = []protocol.ManagementFieldPolicy{{
+		JSONPointer: "/rules/*/condition/**", Kind: protocol.ManagementContentQuery,
+		Required: true, MinimumBytes: 1, MaximumBytes: 4096,
+	}}
+	var input struct {
+		Rules []struct {
+			Condition map[string]any `json:"condition"`
+		} `json:"rules"`
+	}
+	body := `{"rules":[{"condition":{"logic":"and","conditions":[{"operator":"regex","value":"<script>"}]}}]}`
+	request := httptest.NewRequest(policyMethod(policy), policy.PathPattern, strings.NewReader(body))
+	if err := DecodeStrictJSON(request, policy, &input); err != nil || len(input.Rules) != 1 {
+		t.Fatalf("input=%+v error=%v", input, err)
+	}
+}
+
 func policyMethod(policy protocol.ManagementEndpointSecurityPolicy) string {
 	return string(policy.Method)
 }

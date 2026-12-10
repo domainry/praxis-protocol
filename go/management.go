@@ -278,7 +278,14 @@ func validManagementJSONPointerPattern(value string) bool {
 	if !strings.HasPrefix(value, "/") || strings.HasSuffix(value, "/") || strings.Contains(value, "//") {
 		return false
 	}
-	for _, token := range strings.Split(value[1:], "/") {
+	tokens := strings.Split(value[1:], "/")
+	for tokenIndex, token := range tokens {
+		if token == "**" {
+			if tokenIndex != len(tokens)-1 {
+				return false
+			}
+			continue
+		}
 		if token == "*" {
 			continue
 		}

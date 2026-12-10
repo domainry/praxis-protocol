@@ -347,8 +347,12 @@ fn valid_json_pointer_pattern(value: &str) -> bool {
     if !value.starts_with('/') || value.ends_with('/') || value.contains("//") {
         return false;
     }
-    value[1..].split('/').all(|token| {
-        if token == "*" {
+    let tokens = value[1..].split('/').collect::<Vec<_>>();
+    tokens.iter().enumerate().all(|(index, token)| {
+        if *token == "**" {
+            return index + 1 == tokens.len();
+        }
+        if *token == "*" {
             return true;
         }
         if token.is_empty() || token.chars().any(char::is_control) {
@@ -605,7 +609,9 @@ mod tests {
         let mut value = policy();
         value.body.fields[0].json_pointer = "/rules/*/name".to_owned();
         assert_eq!(value.validate(), Ok(()));
-        value.body.fields[0].json_pointer = "/rules/**/name".to_owned();
+        value.body.fields[0].json_pointer = "/rules/*/condition/**".to_owned();
+        assert_eq!(value.validate(), Ok(()));
+        value.body.fields[0].json_pointer = "/rules/**/condition".to_owned();
         assert!(value.validate().is_err());
     }
 

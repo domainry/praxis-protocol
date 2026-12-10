@@ -3,9 +3,9 @@
 package praxisprotocol
 
 const (
-	ProtocolVersionString   = "9.4.0"
+	ProtocolVersionString   = "9.5.0"
 	ProtocolMajor           = uint16(9)
-	ProtocolMinor           = uint16(4)
+	ProtocolMinor           = uint16(5)
 	ProtocolPatch           = uint16(0)
 	RuntimeWorkspacesPath   = "/workspaces"
 	RuntimeServicePort      = uint16(3000)

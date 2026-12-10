@@ -262,6 +262,24 @@ func escapeJSONPointer(value string) string {
 func managementJSONPointerMatches(pattern, pointer string) bool {
 	patterns := strings.Split(strings.TrimPrefix(pattern, "/"), "/")
 	pointers := strings.Split(strings.TrimPrefix(pointer, "/"), "/")
+	if patterns[len(patterns)-1] == "**" {
+		prefix := patterns[:len(patterns)-1]
+		if len(pointers) <= len(prefix) {
+			return false
+		}
+		for index := range prefix {
+			if prefix[index] == "*" {
+				if _, valid := decimalIndex(pointers[index]); !valid {
+					return false
+				}
+				continue
+			}
+			if prefix[index] != pointers[index] {
+				return false
+			}
+		}
+		return true
+	}
 	if len(patterns) != len(pointers) {
 		return false
 	}
@@ -284,6 +302,12 @@ func valuesAtJSONPointerPattern(value any, pointer string) []any {
 	current := []any{value}
 	for _, encoded := range tokens {
 		next := []any{}
+		if encoded == "**" {
+			for _, candidate := range current {
+				collectStringValues(candidate, &next)
+			}
+			return next
+		}
 		for _, candidate := range current {
 			if encoded == "*" {
 				if array, ok := candidate.([]any); ok {
@@ -306,6 +330,21 @@ func valuesAtJSONPointerPattern(value any, pointer string) []any {
 		current = next
 	}
 	return current
+}
+
+func collectStringValues(value any, result *[]any) {
+	switch typed := value.(type) {
+	case string:
+		*result = append(*result, typed)
+	case map[string]any:
+		for _, nested := range typed {
+			collectStringValues(nested, result)
+		}
+	case []any:
+		for _, nested := range typed {
+			collectStringValues(nested, result)
+		}
+	}
 }
 
 func jsonNumber(value int) string {
