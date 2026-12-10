@@ -309,7 +309,7 @@ impl ManagementEndpointSecurityPolicy {
 }
 
 fn valid_field(field: &ManagementFieldPolicy) -> bool {
-    if !field.json_pointer.starts_with('/')
+    if !valid_json_pointer_pattern(&field.json_pointer)
         || field.json_pointer.len() > 320
         || field.json_pointer.chars().any(char::is_control)
         || field.maximum_bytes == 0
@@ -341,6 +341,27 @@ fn valid_field(field: &ManagementFieldPolicy) -> bool {
                 && field.allowed_origins.is_empty()
         }
     }
+}
+
+fn valid_json_pointer_pattern(value: &str) -> bool {
+    if !value.starts_with('/') || value.ends_with('/') || value.contains("//") {
+        return false;
+    }
+    value[1..].split('/').all(|token| {
+        if token == "*" {
+            return true;
+        }
+        if token.is_empty() || token.chars().any(char::is_control) {
+            return false;
+        }
+        let mut characters = token.chars();
+        while let Some(character) = characters.next() {
+            if character == '~' && !matches!(characters.next(), Some('0' | '1')) {
+                return false;
+            }
+        }
+        true
+    })
 }
 
 fn valid_identifier(value: &str, maximum: usize) -> bool {
@@ -384,6 +405,22 @@ fn valid_path_pattern(value: &str) -> bool {
         && !value.contains(['?', '#'])
         && !value.contains("//")
         && !value.chars().any(char::is_control)
+        && value.split('/').skip(1).all(|segment| {
+            if let Some(parameter) = segment
+                .strip_prefix('{')
+                .and_then(|value| value.strip_suffix('}'))
+            {
+                return !parameter.is_empty()
+                    && parameter
+                        .bytes()
+                        .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_');
+            }
+            !segment.is_empty()
+                && !segment.contains(['{', '}'])
+                && segment
+                    .bytes()
+                    .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'.'))
+        })
 }
 
 fn unique_valid_values(values: &[String], maximum: usize) -> bool {
@@ -561,6 +598,15 @@ mod tests {
             value.validate(),
             Err("management DTO field policy is invalid")
         );
+    }
+
+    #[test]
+    fn array_wildcard_field_pointer_is_valid() {
+        let mut value = policy();
+        value.body.fields[0].json_pointer = "/rules/*/name".to_owned();
+        assert_eq!(value.validate(), Ok(()));
+        value.body.fields[0].json_pointer = "/rules/**/name".to_owned();
+        assert!(value.validate().is_err());
     }
 
     #[test]

@@ -51,6 +51,27 @@ func TestDecodeStrictJSONDoesNotTreatCodeAsHTML(t *testing.T) {
 	}
 }
 
+func TestDecodeStrictJSONAppliesArrayWildcardFieldSemantics(t *testing.T) {
+	policy := mutationPolicy()
+	policy.Body.Fields = []protocol.ManagementFieldPolicy{{
+		JSONPointer: "/rules/*/name", Kind: protocol.ManagementContentPlainText,
+		Required: true, MinimumBytes: 1, MaximumBytes: 160,
+	}}
+	var input struct {
+		Rules []struct {
+			Name string `json:"name"`
+		} `json:"rules"`
+	}
+	request := httptest.NewRequest(policyMethod(policy), policy.PathPattern, strings.NewReader(`{"rules":[{"name":"safe"}]}`))
+	if err := DecodeStrictJSON(request, policy, &input); err != nil || len(input.Rules) != 1 || input.Rules[0].Name != "safe" {
+		t.Fatalf("input=%+v error=%v", input, err)
+	}
+	request = httptest.NewRequest(policyMethod(policy), policy.PathPattern, strings.NewReader(`{"rules":[{"name":"<script>"}]}`))
+	if code := DecodeErrorCode(DecodeStrictJSON(request, policy, &input)); code != CodeBodyFieldInvalid {
+		t.Fatalf("code=%s", code)
+	}
+}
+
 func policyMethod(policy protocol.ManagementEndpointSecurityPolicy) string {
 	return string(policy.Method)
 }

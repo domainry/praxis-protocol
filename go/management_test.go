@@ -49,6 +49,18 @@ func TestManagementCodePolicyDoesNotApplyURLOrPlainTextRules(t *testing.T) {
 	}
 }
 
+func TestManagementArrayWildcardFieldPointerIsValid(t *testing.T) {
+	value := managementPolicyFixture()
+	value.Body.Fields[0].JSONPointer = "/rules/*/name"
+	if err := value.Validate(); err != nil {
+		t.Fatalf("wildcard field policy: %v", err)
+	}
+	value.Body.Fields[0].JSONPointer = "/rules/**/name"
+	if err := value.Validate(); err == nil {
+		t.Fatal("invalid wildcard field policy was accepted")
+	}
+}
+
 func TestManagementPolicyRegistryRejectsDuplicateRouteOwnership(t *testing.T) {
 	first := managementPolicyFixture()
 	second := managementPolicyFixture()

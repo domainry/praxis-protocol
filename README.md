@@ -28,6 +28,8 @@
 - Ready Runtime 必须在签名 Heartbeat 内携带 `RuntimeLaunchReceipt`；Receipt 只包含 Docker inspect 得到的 Workload、Owner Volume、隔离 Network、启动时间和批准的 Image/安全/网络修订，不包含 Token、Endpoint、Prompt、代码或用户内容。
 - `ManagementEndpointSecurityPolicy` 是管理端路由的跨语言声明契约：每条路由必须固定 Audience、精确权限、凭证模式、CORS/CSRF、请求体及字段语义、幂等、版本前置条件、限流和审计事件。注册表拒绝空策略、重复 Policy ID 和重复 `Method + Path` 所有权；具体鉴权、输入处理和审计仍由各服务通过正式依赖实现，协议包不把安全判断下沉到前端。
 - Go Module 的 `managementhttp` 子包把该声明落实为 fail-closed 路由注册、Exact-Origin/Preflight、Bearer/Cookie/CSRF 请求形状、安全响应头和严格 JSON/字段语义校验。写策略可明确声明严格 JSON Body 或无 Body Action；无 Body Action 会拒绝任何 Content-Type/Body，并从 Preflight Allowlist 中移除 Content-Type。所有策略必须绑定 Handler 后才能取得可服务的 Handler；签名验 Token、在线 Reauthorization、Tenant/Data Scope、Rate Limit、Idempotency Receipt 和 Audit Persistence 仍由 Source Owner 组合正式 Identity Middleware 与自己的领域端口完成。
+- Rust `management_axum` 模块通过 `management-axum` Feature 提供与 Go 等价的 Axum Registry 和请求执行链。Registry 只从正式策略生成 Method/Path/OPTIONS 路由，缺少或重复 Handler 绑定时拒绝完成；它统一执行 Exact-Origin/Preflight、Bearer/Cookie/CSRF 请求形状、Query/Body/Idempotency/If-Match、安全响应头、Duplicate JSON 和逐字段内容语义。Source Owner 继续负责真实 Identity、Tenant/Data Scope、Reauthorization、数据库限流、领域幂等和审计持久化。
+- 管理字段策略支持受限 JSON Pointer 数组通配段 `/*/`，用于声明规则列表等重复 DTO 的字符串语义；通配段只匹配规范十进制数组下标，不匹配任意对象键。每个实际字符串必须且只能命中一条字段策略，未声明或歧义匹配均 fail closed。`Code/Template/Query/Secret` 不做 XSS 清洗，`PlainText` 继续拒绝控制字符与 Markup。
 
 ## 单一事实源
 
@@ -38,6 +40,7 @@ Rust 类型是协议源文件：
 - `packages/typescript/src/generated.ts`：同源生成的 TypeScript 类型。
 - `go`：独立发布为 `github.com/domainry/praxis-protocol/go/v9` 的 Go Module；版本常量和 Runtime 路径由同一生成入口写入，安全敏感 tagged union 使用私有载荷与严格 JSON 解码，调用方不能构造任意命令字段。
 - `go/managementhttp`：共享 Go 管理端 HTTP 执行包；只消费正式策略类型，不依赖具体 Identity/数据库/业务 Handler，也不处理 Prompt、代码、Diff、工具结果或 Provider Payload。
+- `management_axum`：共享 Rust/Axum 管理端 HTTP 执行模块；只在启用 `management-axum` Feature 时编译，不依赖具体 Identity、数据库或业务 Handler。
 - `fixtures/management-security-policy-v1.json`：Rust 与 Go 共用的管理端安全策略有效性样例，防止不同语言实现产生相反判定。
 - `fixtures/management-http-request-v1.json`：共享管理端 HTTP 请求安全夹具，固定缺失 Origin、后缀伪造 Origin、重复 Authorization 和 PlainText 标记注入等拒绝语义。
 

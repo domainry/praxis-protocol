@@ -67,31 +67,35 @@ func DecodeStrictJSON(request *http.Request, policy protocol.ManagementEndpointS
 }
 
 func validateBodyFields(raw any, fields []protocol.ManagementFieldPolicy) error {
-	declared := make(map[string]protocol.ManagementFieldPolicy, len(fields))
-	for _, field := range fields {
-		declared[field.JSONPointer] = field
-	}
 	stringsByPointer := map[string]string{}
 	collectStrings(raw, "", stringsByPointer)
 	for pointer := range stringsByPointer {
-		if _, exists := declared[pointer]; !exists {
+		matches := 0
+		for _, field := range fields {
+			if managementJSONPointerMatches(field.JSONPointer, pointer) {
+				matches++
+			}
+		}
+		if matches != 1 {
 			return decodeError(CodeBodyFieldUndeclared)
 		}
 	}
-	for pointer, field := range declared {
-		rawValue, exists := valueAtJSONPointer(raw, pointer)
-		if !exists {
+	for _, field := range fields {
+		values := valuesAtJSONPointerPattern(raw, field.JSONPointer)
+		if len(values) == 0 {
 			if field.Required {
 				return decodeError(CodeBodyFieldInvalid)
 			}
 			continue
 		}
-		value, stringValue := rawValue.(string)
-		if !stringValue {
-			return decodeError(CodeBodyFieldInvalid)
-		}
-		if err := validateStringField(value, field); err != nil {
-			return err
+		for _, rawValue := range values {
+			value, stringValue := rawValue.(string)
+			if !stringValue {
+				return decodeError(CodeBodyFieldInvalid)
+			}
+			if err := validateStringField(value, field); err != nil {
+				return err
+			}
 		}
 	}
 	return nil
@@ -255,34 +259,53 @@ func escapeJSONPointer(value string) string {
 	return strings.ReplaceAll(strings.ReplaceAll(value, "~", "~0"), "/", "~1")
 }
 
-func valueAtJSONPointer(value any, pointer string) (any, bool) {
-	if pointer == "" {
-		return value, true
+func managementJSONPointerMatches(pattern, pointer string) bool {
+	patterns := strings.Split(strings.TrimPrefix(pattern, "/"), "/")
+	pointers := strings.Split(strings.TrimPrefix(pointer, "/"), "/")
+	if len(patterns) != len(pointers) {
+		return false
 	}
-	if !strings.HasPrefix(pointer, "/") {
-		return nil, false
-	}
-	current := value
-	for _, token := range strings.Split(pointer[1:], "/") {
-		token = strings.ReplaceAll(strings.ReplaceAll(token, "~1", "/"), "~0", "~")
-		switch typed := current.(type) {
-		case map[string]any:
-			var exists bool
-			current, exists = typed[token]
-			if !exists {
-				return nil, false
+	for index := range patterns {
+		if patterns[index] == "*" {
+			if _, valid := decimalIndex(pointers[index]); !valid {
+				return false
 			}
-		case []any:
-			index, valid := decimalIndex(token)
-			if !valid || index >= len(typed) {
-				return nil, false
-			}
-			current = typed[index]
-		default:
-			return nil, false
+			continue
+		}
+		if patterns[index] != pointers[index] {
+			return false
 		}
 	}
-	return current, true
+	return true
+}
+
+func valuesAtJSONPointerPattern(value any, pointer string) []any {
+	tokens := strings.Split(strings.TrimPrefix(pointer, "/"), "/")
+	current := []any{value}
+	for _, encoded := range tokens {
+		next := []any{}
+		for _, candidate := range current {
+			if encoded == "*" {
+				if array, ok := candidate.([]any); ok {
+					next = append(next, array...)
+				}
+				continue
+			}
+			token := strings.ReplaceAll(strings.ReplaceAll(encoded, "~1", "/"), "~0", "~")
+			switch typed := candidate.(type) {
+			case map[string]any:
+				if nested, exists := typed[token]; exists {
+					next = append(next, nested)
+				}
+			case []any:
+				if index, valid := decimalIndex(token); valid && index < len(typed) {
+					next = append(next, typed[index])
+				}
+			}
+		}
+		current = next
+	}
+	return current
 }
 
 func jsonNumber(value int) string {

@@ -8,6 +8,8 @@ pub mod environment;
 pub mod event;
 pub mod execution;
 pub mod management;
+#[cfg(feature = "management-axum")]
+pub mod management_axum;
 pub mod node;
 pub mod principal;
 pub mod relay;
@@ -36,7 +38,7 @@ pub use workspace_io::*;
 
 pub const PROTOCOL_VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const PROTOCOL_MAJOR: u16 = 9;
-pub const PROTOCOL_MINOR: u16 = 2;
+pub const PROTOCOL_MINOR: u16 = 4;
 pub const PROTOCOL_PATCH: u16 = 0;
 pub const RUNTIME_WORKSPACES_PATH: &str = "/workspaces";
 pub const RUNTIME_SERVICE_PORT: u16 = 3000;

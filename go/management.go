@@ -253,7 +253,7 @@ func validManagementBody(body ManagementBodyPolicy) bool {
 }
 
 func validManagementField(field ManagementFieldPolicy) bool {
-	if !strings.HasPrefix(field.JSONPointer, "/") || len(field.JSONPointer) > 320 || hasManagementControl(field.JSONPointer) ||
+	if !validManagementJSONPointerPattern(field.JSONPointer) || len(field.JSONPointer) > 320 || hasManagementControl(field.JSONPointer) ||
 		field.MaximumBytes == 0 || field.MinimumBytes > field.MaximumBytes || field.MaximumBytes > 16<<20 ||
 		!uniqueManagementValues(field.AllowedValues, 256, 512) || !uniqueManagementValues(field.AllowedSchemes, 16, 32) ||
 		!uniqueManagementValues(field.AllowedOrigins, 64, 512) {
@@ -274,6 +274,30 @@ func validManagementField(field ManagementFieldPolicy) bool {
 	}
 }
 
+func validManagementJSONPointerPattern(value string) bool {
+	if !strings.HasPrefix(value, "/") || strings.HasSuffix(value, "/") || strings.Contains(value, "//") {
+		return false
+	}
+	for _, token := range strings.Split(value[1:], "/") {
+		if token == "*" {
+			continue
+		}
+		if token == "" || hasManagementControl(token) {
+			return false
+		}
+		for index := 0; index < len(token); index++ {
+			if token[index] != '~' {
+				continue
+			}
+			index++
+			if index >= len(token) || token[index] != '0' && token[index] != '1' {
+				return false
+			}
+		}
+	}
+	return true
+}
+
 func validManagementIdentifier(value string, maximum int) bool {
 	if len(value) == 0 || len(value) > maximum || !managementAlphaNumeric(value[0]) {
 		return false
@@ -287,8 +311,33 @@ func validManagementIdentifier(value string, maximum int) bool {
 }
 
 func validManagementPath(value string) bool {
-	return strings.HasPrefix(value, "/api/") && len(value) <= 512 && !strings.ContainsAny(value, "?#") &&
-		!strings.Contains(value, "//") && !hasManagementControl(value)
+	if !strings.HasPrefix(value, "/api/") || len(value) > 512 || strings.ContainsAny(value, "?#") ||
+		strings.Contains(value, "//") || hasManagementControl(value) {
+		return false
+	}
+	for _, segment := range strings.Split(value[1:], "/") {
+		if strings.HasPrefix(segment, "{") && strings.HasSuffix(segment, "}") {
+			parameter := segment[1 : len(segment)-1]
+			if parameter == "" {
+				return false
+			}
+			for index := 0; index < len(parameter); index++ {
+				if !managementAlphaNumeric(parameter[index]) && parameter[index] != '_' {
+					return false
+				}
+			}
+			continue
+		}
+		if segment == "" || strings.ContainsAny(segment, "{}") {
+			return false
+		}
+		for index := 0; index < len(segment); index++ {
+			if !managementAlphaNumeric(segment[index]) && !strings.ContainsRune("-_.", rune(segment[index])) {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 func uniqueManagementIdentifiers(values []string, maximum int) bool {
