@@ -145,41 +145,60 @@ func TestCookiePolicyRequiresBoundCSRFVerifier(t *testing.T) {
 }
 
 func TestManagementHTTPRequestFixtures(t *testing.T) {
-	payload, err := os.ReadFile("../../fixtures/management-http-request-v1.json")
+	payload, err := os.ReadFile("../../fixtures/management-http-conformance-v2.json")
 	if err != nil {
 		t.Fatal(err)
 	}
 	var fixtures struct {
-		ContractVersion string `json:"contractVersion"`
-		Cases           []struct {
-			Name           string      `json:"name"`
-			Method         string      `json:"method"`
-			Path           string      `json:"path"`
-			Headers        [][2]string `json:"headers"`
-			Body           string      `json:"body"`
-			ExpectedStatus int         `json:"expectedStatus"`
-			ExpectedCode   string      `json:"expectedCode"`
+		ContractVersion         string                                      `json:"contractVersion"`
+		AcceptedCSRFToken       string                                      `json:"acceptedCsrfToken"`
+		RequiredResponseHeaders [][2]string                                 `json:"requiredResponseHeaders"`
+		Policies                []protocol.ManagementEndpointSecurityPolicy `json:"policies"`
+		Cases                   []struct {
+			Name             string      `json:"name"`
+			Method           string      `json:"method"`
+			Path             string      `json:"path"`
+			Headers          [][2]string `json:"headers"`
+			Body             string      `json:"body"`
+			ExpectedStatus   int         `json:"expectedStatus"`
+			ExpectedCode     string      `json:"expectedCode"`
+			ExpectedHeaders  [][2]string `json:"expectedHeaders"`
+			ForbiddenHeaders []string    `json:"forbiddenHeaders"`
 		} `json:"cases"`
 	}
-	if err := json.Unmarshal(payload, &fixtures); err != nil || fixtures.ContractVersion != "praxis-management-http-request-fixtures-v1" {
+	if err := protocol.DecodeStrict(payload, &fixtures); err != nil || fixtures.ContractVersion != "praxis-management-http-conformance-v2" {
 		t.Fatalf("decode fixtures: %v", err)
 	}
-	policy := mutationPolicy()
-	registry, err := New(Config{Policies: []protocol.ManagementEndpointSecurityPolicy{policy}})
+	registry, err := New(Config{
+		Policies: fixtures.Policies,
+		CSRFVerifier: fixtureCSRFVerifier{
+			accepted: fixtures.AcceptedCSRFToken,
+		},
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := registry.Handle(policy.ID, http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
+	strictHandler := http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
+		policy, exists := PolicyFromContext(request.Context())
+		if !exists {
+			writeDefaultRejection(response, Rejection{Status: http.StatusServiceUnavailable, Code: "management.registry_incomplete"})
+			return
+		}
 		var input struct {
 			Name string `json:"name"`
+			Code string `json:"code"`
+			URL  string `json:"url"`
 		}
 		if err := DecodeStrictJSON(request, policy, &input); err != nil {
 			writeDefaultRejection(response, Rejection{Status: http.StatusBadRequest, Code: DecodeErrorCode(err)})
 			return
 		}
 		response.WriteHeader(http.StatusNoContent)
-	})); err != nil {
-		t.Fatal(err)
+	})
+	for _, policy := range fixtures.Policies {
+		if err := registry.Handle(policy.ID, strictHandler); err != nil {
+			t.Fatal(err)
+		}
 	}
 	handler, err := registry.Handler()
 	if err != nil {
@@ -193,11 +212,54 @@ func TestManagementHTTPRequestFixtures(t *testing.T) {
 			}
 			response := httptest.NewRecorder()
 			handler.ServeHTTP(response, request)
-			if response.Code != fixture.ExpectedStatus || fixture.ExpectedCode != "" && !strings.Contains(response.Body.String(), fixture.ExpectedCode) {
+			if response.Code != fixture.ExpectedStatus {
 				t.Fatalf("status=%d body=%s", response.Code, response.Body.String())
+			}
+			assertFixtureResponseCode(t, response.Body.Bytes(), fixture.ExpectedCode)
+			assertFixtureHeaders(t, response.Header(), fixtures.RequiredResponseHeaders)
+			assertFixtureHeaders(t, response.Header(), fixture.ExpectedHeaders)
+			for _, name := range fixture.ForbiddenHeaders {
+				if response.Header().Get(name) != "" {
+					t.Fatalf("forbidden response header %s=%q", name, response.Header().Get(name))
+				}
 			}
 		})
 	}
+}
+
+func assertFixtureResponseCode(t *testing.T, body []byte, expected string) {
+	t.Helper()
+	if expected == "" {
+		if len(body) != 0 {
+			t.Fatalf("unexpected response body %q", body)
+		}
+		return
+	}
+	var response map[string]string
+	if err := json.Unmarshal(body, &response); err != nil || len(response) != 1 || response["error"] != expected {
+		t.Fatalf("response body=%q expected error=%q", body, expected)
+	}
+}
+
+func assertFixtureHeaders(t *testing.T, header http.Header, expected [][2]string) {
+	t.Helper()
+	for _, item := range expected {
+		if actual := header.Get(item[0]); actual != item[1] {
+			t.Fatalf("response header %s=%q expected %q", item[0], actual, item[1])
+		}
+	}
+}
+
+type fixtureCSRFVerifier struct {
+	accepted string
+}
+
+func (verifier fixtureCSRFVerifier) VerifyManagementCSRF(
+	_ *http.Request,
+	_ protocol.ManagementEndpointSecurityPolicy,
+	value string,
+) bool {
+	return value == verifier.accepted
 }
 
 type csrfVerifierStub struct{}

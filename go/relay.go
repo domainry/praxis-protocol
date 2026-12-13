@@ -27,15 +27,20 @@ func (value RelayNodeTunnelAccess) GoString() string { return value.String() }
 type RelayClientProxyAccess struct {
 	Endpoint         string          `json:"endpoint"`
 	ConnectionTicket string          `json:"connectionTicket"`
+	FrameKey         string          `json:"frameKey"`
 	ExpiresAt        UnixMillis      `json:"expiresAt"`
 	Scope            RelayRouteScope `json:"scope"`
 }
 
 func (value RelayClientProxyAccess) String() string {
-	return fmt.Sprintf("RelayClientProxyAccess{endpoint:%q, connection_ticket:[redacted], expires_at:%d, scope:%v}", value.Endpoint, value.ExpiresAt, value.Scope)
+	return fmt.Sprintf("RelayClientProxyAccess{endpoint:%q, connection_ticket:[redacted], frame_key:[redacted], expires_at:%d, scope:%v}", value.Endpoint, value.ExpiresAt, value.Scope)
 }
 
 func (value RelayClientProxyAccess) GoString() string { return value.String() }
+
+func (value RelayClientProxyAccess) Format(state fmt.State, _ rune) {
+	_, _ = state.Write([]byte(value.String()))
+}
 
 type ConnectRelayCommand struct {
 	CommandID CommandID             `json:"commandId"`
@@ -53,6 +58,16 @@ type WorkspaceConnection struct {
 	RuntimeID   RuntimeID               `json:"runtimeId"`
 	NodeID      NodeID                  `json:"nodeId"`
 	Endpoint    string                  `json:"endpoint"`
-	Access      RuntimeAccess           `json:"access"`
+	Access      WorkspaceAccess         `json:"access"`
 	Relay       *RelayClientProxyAccess `json:"relay,omitempty"`
+}
+
+func (value WorkspaceConnection) String() string {
+	return fmt.Sprintf("WorkspaceConnection{workspace_id:%q, runtime_id:%q, node_id:%q, endpoint:[redacted], access:%v, relay:[redacted]}", value.WorkspaceID, value.RuntimeID, value.NodeID, value.Access)
+}
+
+func (value WorkspaceConnection) GoString() string { return value.String() }
+
+func (value WorkspaceConnection) Format(state fmt.State, _ rune) {
+	_, _ = state.Write([]byte(value.String()))
 }

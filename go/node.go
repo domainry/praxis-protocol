@@ -76,10 +76,22 @@ type NodeAuthentication struct {
 	Signature string     `json:"signature"`
 }
 
+func (value NodeAuthentication) String() string {
+	return "NodeAuthentication{issued_at:" + strconv.FormatInt(int64(value.IssuedAt), 10) + ", signature:[redacted]}"
+}
+
+func (value NodeAuthentication) GoString() string { return value.String() }
+
 type NodeEnrollmentAuthentication struct {
 	IssuedAt UnixMillis `json:"issuedAt"`
 	MAC      string     `json:"mac"`
 }
+
+func (value NodeEnrollmentAuthentication) String() string {
+	return "NodeEnrollmentAuthentication{issued_at:" + strconv.FormatInt(int64(value.IssuedAt), 10) + ", mac:[redacted]}"
+}
+
+func (value NodeEnrollmentAuthentication) GoString() string { return value.String() }
 
 type ControlCommandAuthentication struct {
 	KeyID     string     `json:"keyId"`
@@ -185,6 +197,10 @@ func NewSnapshotNodeCommand(value SnapshotCommand) NodeCommand {
 	return NodeCommand{command: "snapshot", params: value}
 }
 
+func NewMigrationNodeCommand(value MigrationCommand) NodeCommand {
+	return NodeCommand{command: "migration", params: value}
+}
+
 func NewConnectRelayNodeCommand(value ConnectRelayCommand) NodeCommand {
 	return NodeCommand{command: "connect_relay", params: value}
 }
@@ -215,6 +231,12 @@ func (value *NodeCommand) UnmarshalJSON(data []byte) error {
 			return err
 		}
 		value.command, value.params = command, snapshot
+	case "migration":
+		var migration MigrationCommand
+		if err := DecodeStrict(raw, &migration); err != nil {
+			return err
+		}
+		value.command, value.params = command, migration
 	case "connect_relay":
 		var relay ConnectRelayCommand
 		if err := DecodeStrict(raw, &relay); err != nil {

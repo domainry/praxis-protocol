@@ -4,6 +4,7 @@ use crate::{
     WorkspaceStatus,
 };
 use serde::{Deserialize, Serialize};
+use std::fmt;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
@@ -30,7 +31,7 @@ pub enum WorkspaceEventData {
     ApprovalResolved(ApprovalResolution),
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct WorkspaceStatusChanged {
@@ -39,7 +40,18 @@ pub struct WorkspaceStatusChanged {
     pub reason: Option<String>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+impl fmt::Debug for WorkspaceStatusChanged {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("WorkspaceStatusChanged")
+            .field("previous", &self.previous)
+            .field("current", &self.current)
+            .field("reason", &self.reason.as_ref().map(|_| "[redacted]"))
+            .finish()
+    }
+}
+
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct RuntimeStatusChanged {
@@ -47,6 +59,18 @@ pub struct RuntimeStatusChanged {
     pub previous: RuntimeStatus,
     pub current: RuntimeStatus,
     pub reason: Option<String>,
+}
+
+impl fmt::Debug for RuntimeStatusChanged {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("RuntimeStatusChanged")
+            .field("runtime_id", &self.runtime_id)
+            .field("previous", &self.previous)
+            .field("current", &self.current)
+            .field("reason", &self.reason.as_ref().map(|_| "[redacted]"))
+            .finish()
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -133,5 +157,28 @@ mod tests {
             }))
             .is_err()
         );
+    }
+
+    #[test]
+    fn event_debug_redacts_untrusted_payload_and_status_reason() {
+        let payload: WorkspaceEventData = serde_json::from_value(serde_json::json!({
+            "event": "agent_session_update",
+            "payload": {
+                "runId": "run-1",
+                "update": {
+                    "mediaType": "application/json",
+                    "body": {"token": "model-token-must-not-leak"}
+                }
+            }
+        }))
+        .unwrap();
+        let status = WorkspaceStatusChanged {
+            previous: WorkspaceStatus::Pending,
+            current: WorkspaceStatus::Ready,
+            reason: Some("provider-token-must-not-leak".to_owned()),
+        };
+
+        assert!(!format!("{payload:?}").contains("model-token-must-not-leak"));
+        assert!(!format!("{status:?}").contains("provider-token-must-not-leak"));
     }
 }

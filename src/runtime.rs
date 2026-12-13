@@ -286,12 +286,51 @@ pub struct RuntimeInstanceIdentity {
     pub runtime_id: RuntimeId,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct RuntimeAccess {
     pub token: String,
     pub expires_at: UnixMillis,
+}
+
+impl fmt::Debug for RuntimeAccess {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("RuntimeAccess")
+            .field("token", &"[redacted]")
+            .field("expires_at", &self.expires_at)
+            .finish()
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
+#[serde(rename_all = "snake_case")]
+pub enum WorkspaceAccessProfile {
+    WorkspaceClientV1,
+}
+
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct WorkspaceAccess {
+    pub workspace_id: WorkspaceId,
+    pub profile: WorkspaceAccessProfile,
+    pub token: String,
+    pub expires_at: UnixMillis,
+}
+
+impl fmt::Debug for WorkspaceAccess {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("WorkspaceAccess")
+            .field("workspace_id", &self.workspace_id)
+            .field("profile", &self.profile)
+            .field("token", &"[redacted]")
+            .field("expires_at", &self.expires_at)
+            .finish()
+    }
 }
 
 /// Public half of the Runtime principal state reported through Node to Control.
@@ -380,16 +419,23 @@ pub struct RuntimeObservation {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct WorkspaceConnection {
     pub workspace_id: WorkspaceId,
     pub runtime_id: RuntimeId,
     pub node_id: NodeId,
     pub endpoint: String,
-    pub access: RuntimeAccess,
+    pub access: WorkspaceAccess,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "codegen", schemars(default))]
     pub relay: Option<crate::RelayClientProxyAccess>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct WorkspaceConnectionApiSchema {
+    pub connection: WorkspaceConnection,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -593,6 +639,18 @@ mod tests {
         let debug = format!("{access:?}");
         assert!(debug.contains("[redacted]"));
         assert!(!debug.contains("runtime-token"));
+    }
+
+    #[test]
+    fn runtime_access_debug_redacts_bearer_token() {
+        let access = RuntimeAccess {
+            token: "runtime-access-token".to_owned(),
+            expires_at: UnixMillis(1_700_000_000_000),
+        };
+
+        let debug = format!("{access:?}");
+        assert!(debug.contains("[redacted]"));
+        assert!(!debug.contains("runtime-access-token"));
     }
 
     #[test]

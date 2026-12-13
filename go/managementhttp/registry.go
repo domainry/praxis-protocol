@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"net/url"
 	"sort"
@@ -195,7 +196,7 @@ func (registry *Registry) wrap(policy protocol.ManagementEndpointSecurityPolicy,
 }
 
 func (registry *Registry) preflight(response http.ResponseWriter, request *http.Request) {
-	if request.ContentLength != 0 || request.Body != nil && request.Body != http.NoBody || len(request.TransferEncoding) != 0 ||
+	if request.ContentLength != 0 || hasPreflightBody(request) || len(request.TransferEncoding) != 0 ||
 		len(request.Header.Values("Authorization")) != 0 || len(request.Header.Values("Cookie")) != 0 ||
 		len(request.Header.Values("Content-Type")) != 0 || len(request.Header.Values("Content-Encoding")) != 0 ||
 		len(request.Header.Values("Idempotency-Key")) != 0 || len(request.Header.Values("Access-Control-Request-Private-Network")) != 0 {
@@ -236,6 +237,15 @@ func (registry *Registry) preflight(response http.ResponseWriter, request *http.
 	appendVary(response.Header(), "Access-Control-Request-Method")
 	appendVary(response.Header(), "Access-Control-Request-Headers")
 	response.WriteHeader(http.StatusNoContent)
+}
+
+func hasPreflightBody(request *http.Request) bool {
+	if request == nil || request.Body == nil || request.Body == http.NoBody {
+		return false
+	}
+	var probe [1]byte
+	n, err := request.Body.Read(probe[:])
+	return n > 0 || (err != nil && !errors.Is(err, io.EOF))
 }
 
 func authorizeOrigin(response http.ResponseWriter, request *http.Request, policy protocol.ManagementEndpointSecurityPolicy) *Rejection {

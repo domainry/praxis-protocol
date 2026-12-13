@@ -42,6 +42,62 @@
         "reason"
       ]
     },
+    "ArtifactDownloadCapability": {
+      "type": "object",
+      "properties": {
+        "bearerToken": {
+          "type": "string"
+        },
+        "contentDigest": {
+          "type": "string"
+        },
+        "downloadId": {
+          "type": "string"
+        },
+        "expiresAt": {
+          "$ref": "#/$defs/UnixMillis"
+        },
+        "purpose": {
+          "$ref": "#/$defs/ArtifactDownloadPurpose"
+        },
+        "runtimeId": {
+          "$ref": "#/$defs/RuntimeId"
+        },
+        "runtimeOwnerKey": {
+          "$ref": "#/$defs/RuntimeOwnerKey"
+        },
+        "sizeBytes": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "snapshotId": {
+          "$ref": "#/$defs/SnapshotId"
+        },
+        "targetNodeId": {
+          "$ref": "#/$defs/NodeId"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "downloadId",
+        "bearerToken",
+        "purpose",
+        "runtimeOwnerKey",
+        "runtimeId",
+        "snapshotId",
+        "targetNodeId",
+        "contentDigest",
+        "sizeBytes",
+        "expiresAt"
+      ]
+    },
+    "ArtifactDownloadPurpose": {
+      "type": "string",
+      "enum": [
+        "runtime_snapshot"
+      ]
+    },
     "ArtifactUploadCapability": {
       "type": "object",
       "properties": {
@@ -340,6 +396,9 @@
         "commandId": {
           "$ref": "#/$defs/CommandId"
         },
+        "download": {
+          "$ref": "#/$defs/ArtifactDownloadCapability"
+        },
         "migrationId": {
           "$ref": "#/$defs/MigrationId"
         },
@@ -354,7 +413,8 @@
         "commandId",
         "migrationId",
         "snapshotId",
-        "targetLease"
+        "targetLease",
+        "download"
       ]
     },
     "RuntimeId": {

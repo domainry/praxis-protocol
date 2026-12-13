@@ -1,0 +1,19 @@
+{
+  "payload": "{\"actionId\":\"action-1\",\"toolName\":\"external\",\"arguments\":{\"path\":\"README.md\"},\"prompt\":null}",
+  "fact": {
+    "workspaceId": "workspace-1",
+    "sessionId": "session-1",
+    "runId": "run-1",
+    "origin": "external_coding_agent",
+    "provider": "codex-acp",
+    "capability": "external_agent_action",
+    "minimumRisk": "critical",
+    "payloadDigest": "da95304ca302224e4563441b02a60131d1711285d2ea9939b88815ee5d0ca9c2",
+    "requestDigest": "0291f6d6462994b18b1b80517008ed8c33b4add59d56d9fd2d7edad27e03c9ad",
+    "requestedAt": 1796889600000,
+    "expiresAt": 1796889720000
+  },
+  "expectedPayloadDigest": "da95304ca302224e4563441b02a60131d1711285d2ea9939b88815ee5d0ca9c2",
+  "expectedSigningPayload": "{\"workspaceId\":\"workspace-1\",\"sessionId\":\"session-1\",\"runId\":\"run-1\",\"origin\":\"external_coding_agent\",\"provider\":\"codex-acp\",\"capability\":\"external_agent_action\",\"minimumRisk\":\"critical\",\"payloadDigest\":\"da95304ca302224e4563441b02a60131d1711285d2ea9939b88815ee5d0ca9c2\",\"requestedAt\":1796889600000,\"expiresAt\":1796889720000}\npraxis-tool-request-fact-v1",
+  "expectedRequestDigest": "0291f6d6462994b18b1b80517008ed8c33b4add59d56d9fd2d7edad27e03c9ad"
+}

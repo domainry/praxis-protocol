@@ -1,0 +1,561 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RuntimeProjectionApiSchema",
+  "type": "object",
+  "properties": {
+    "factRequest": {
+      "$ref": "#/$defs/GetRuntimeFactsRequest"
+    },
+    "factResponse": {
+      "$ref": "#/$defs/RuntimeFactBatch"
+    },
+    "usageRequest": {
+      "$ref": "#/$defs/GetExternalAgentUsageObservationsRequest"
+    },
+    "usageResponse": {
+      "$ref": "#/$defs/ExternalAgentUsageObservationBatch"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "factRequest",
+    "factResponse",
+    "usageRequest",
+    "usageResponse"
+  ],
+  "$defs": {
+    "ApprovalId": {
+      "description": "Identity of a multi-device approval request.",
+      "type": "string"
+    },
+    "ApprovalRequestedFact": {
+      "type": "object",
+      "properties": {
+        "approvalId": {
+          "$ref": "#/$defs/ApprovalId"
+        },
+        "runId": {
+          "$ref": "#/$defs/RunId"
+        },
+        "status": {
+          "$ref": "#/$defs/ApprovalStatus"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "approvalId",
+        "runId",
+        "status"
+      ]
+    },
+    "ApprovalResolvedFact": {
+      "type": "object",
+      "properties": {
+        "approvalId": {
+          "$ref": "#/$defs/ApprovalId"
+        },
+        "status": {
+          "$ref": "#/$defs/ApprovalStatus"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "approvalId",
+        "status"
+      ]
+    },
+    "ApprovalStatus": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "approved",
+        "denied",
+        "expired",
+        "cancelled"
+      ]
+    },
+    "EventId": {
+      "description": "Globally unique identity of an event.",
+      "type": "string"
+    },
+    "EventSequence": {
+      "description": "Monotonic sequence within one Workspace event log.",
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0
+    },
+    "ExternalAgentTokenUsage": {
+      "type": "object",
+      "properties": {
+        "cacheRead": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "cacheWrite": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "input": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "output": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "input",
+        "output",
+        "cacheRead",
+        "cacheWrite"
+      ]
+    },
+    "ExternalAgentUsageObservation": {
+      "type": "object",
+      "properties": {
+        "agentProvider": {
+          "type": "string"
+        },
+        "messageId": {
+          "$ref": "#/$defs/MessageId"
+        },
+        "observationId": {
+          "$ref": "#/$defs/UsageObservationId"
+        },
+        "observedAt": {
+          "$ref": "#/$defs/UnixMillis"
+        },
+        "providerModel": {
+          "type": "string"
+        },
+        "runId": {
+          "$ref": "#/$defs/RunId"
+        },
+        "sessionId": {
+          "$ref": "#/$defs/SessionId"
+        },
+        "sourceSequence": {
+          "$ref": "#/$defs/UsageObservationSequence"
+        },
+        "tokens": {
+          "$ref": "#/$defs/ExternalAgentTokenUsage"
+        },
+        "workspaceId": {
+          "$ref": "#/$defs/WorkspaceId"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "observationId",
+        "workspaceId",
+        "sourceSequence",
+        "sessionId",
+        "runId",
+        "messageId",
+        "agentProvider",
+        "providerModel",
+        "tokens",
+        "observedAt"
+      ]
+    },
+    "ExternalAgentUsageObservationBatch": {
+      "type": "object",
+      "properties": {
+        "hasMore": {
+          "type": "boolean"
+        },
+        "lastSequence": {
+          "$ref": "#/$defs/UsageObservationSequence"
+        },
+        "observations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ExternalAgentUsageObservation"
+          }
+        },
+        "workspaceId": {
+          "$ref": "#/$defs/WorkspaceId"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "workspaceId",
+        "observations",
+        "lastSequence",
+        "hasMore"
+      ]
+    },
+    "GetExternalAgentUsageObservationsRequest": {
+      "type": "object",
+      "properties": {
+        "afterSequence": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/UsageObservationSequence"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "limit": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "workspaceId": {
+          "$ref": "#/$defs/WorkspaceId"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "workspaceId",
+        "limit"
+      ]
+    },
+    "GetRuntimeFactsRequest": {
+      "type": "object",
+      "properties": {
+        "afterSequence": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EventSequence"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "limit": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "workspaceId": {
+          "$ref": "#/$defs/WorkspaceId"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "workspaceId",
+        "limit"
+      ]
+    },
+    "MessageId": {
+      "description": "Stable identity of one user or Agent message.",
+      "type": "string"
+    },
+    "RunCreatedFact": {
+      "type": "object",
+      "properties": {
+        "runId": {
+          "$ref": "#/$defs/RunId"
+        },
+        "status": {
+          "$ref": "#/$defs/RunStatus"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "runId",
+        "status"
+      ]
+    },
+    "RunId": {
+      "description": "Identity of a durable Agent execution.",
+      "type": "string"
+    },
+    "RunStatus": {
+      "type": "string",
+      "enum": [
+        "queued",
+        "running",
+        "awaiting_input",
+        "completed",
+        "failed",
+        "cancelled"
+      ]
+    },
+    "RunStatusFact": {
+      "type": "object",
+      "properties": {
+        "current": {
+          "$ref": "#/$defs/RunStatus"
+        },
+        "previous": {
+          "$ref": "#/$defs/RunStatus"
+        },
+        "runId": {
+          "$ref": "#/$defs/RunId"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "runId",
+        "previous",
+        "current"
+      ]
+    },
+    "RuntimeFact": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "$ref": "#/$defs/RuntimeFactData"
+        },
+        "occurredAt": {
+          "$ref": "#/$defs/UnixMillis"
+        },
+        "sessionId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SessionId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sourceEventId": {
+          "$ref": "#/$defs/EventId"
+        },
+        "sourceSequence": {
+          "$ref": "#/$defs/EventSequence"
+        },
+        "workspaceId": {
+          "$ref": "#/$defs/WorkspaceId"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "sourceEventId",
+        "workspaceId",
+        "sourceSequence",
+        "occurredAt",
+        "data"
+      ]
+    },
+    "RuntimeFactBatch": {
+      "type": "object",
+      "properties": {
+        "facts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RuntimeFact"
+          }
+        },
+        "hasMore": {
+          "type": "boolean"
+        },
+        "lastSequence": {
+          "$ref": "#/$defs/EventSequence"
+        },
+        "workspaceId": {
+          "$ref": "#/$defs/WorkspaceId"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "workspaceId",
+        "facts",
+        "lastSequence",
+        "hasMore"
+      ]
+    },
+    "RuntimeFactData": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "fact": {
+              "type": "string",
+              "const": "workspace_status_changed"
+            },
+            "payload": {
+              "$ref": "#/$defs/WorkspaceStatusFact"
+            }
+          },
+          "required": [
+            "fact",
+            "payload"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "fact": {
+              "type": "string",
+              "const": "runtime_status_changed"
+            },
+            "payload": {
+              "$ref": "#/$defs/RuntimeStatusFact"
+            }
+          },
+          "required": [
+            "fact",
+            "payload"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "fact": {
+              "type": "string",
+              "const": "run_created"
+            },
+            "payload": {
+              "$ref": "#/$defs/RunCreatedFact"
+            }
+          },
+          "required": [
+            "fact",
+            "payload"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "fact": {
+              "type": "string",
+              "const": "run_status_changed"
+            },
+            "payload": {
+              "$ref": "#/$defs/RunStatusFact"
+            }
+          },
+          "required": [
+            "fact",
+            "payload"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "fact": {
+              "type": "string",
+              "const": "approval_requested"
+            },
+            "payload": {
+              "$ref": "#/$defs/ApprovalRequestedFact"
+            }
+          },
+          "required": [
+            "fact",
+            "payload"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "fact": {
+              "type": "string",
+              "const": "approval_resolved"
+            },
+            "payload": {
+              "$ref": "#/$defs/ApprovalResolvedFact"
+            }
+          },
+          "required": [
+            "fact",
+            "payload"
+          ]
+        }
+      ]
+    },
+    "RuntimeId": {
+      "description": "Identity of one disposable user Runtime instance.",
+      "type": "string"
+    },
+    "RuntimeStatus": {
+      "type": "string",
+      "enum": [
+        "requested",
+        "creating",
+        "starting",
+        "ready",
+        "stopping",
+        "stopped",
+        "failed",
+        "deleting"
+      ]
+    },
+    "RuntimeStatusFact": {
+      "type": "object",
+      "properties": {
+        "current": {
+          "$ref": "#/$defs/RuntimeStatus"
+        },
+        "previous": {
+          "$ref": "#/$defs/RuntimeStatus"
+        },
+        "runtimeId": {
+          "$ref": "#/$defs/RuntimeId"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "runtimeId",
+        "previous",
+        "current"
+      ]
+    },
+    "SessionId": {
+      "description": "Identity of an Agent conversation inside a Workspace.",
+      "type": "string"
+    },
+    "UnixMillis": {
+      "description": "Milliseconds since the Unix epoch.",
+      "type": "integer",
+      "format": "int64"
+    },
+    "UsageObservationId": {
+      "description": "Idempotency identity of one External Agent usage observation.",
+      "type": "string"
+    },
+    "UsageObservationSequence": {
+      "description": "Monotonic sequence within one Workspace External Agent usage observation log.",
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0
+    },
+    "WorkspaceId": {
+      "description": "Stable identity of a logical code workspace inside a user Runtime.",
+      "type": "string"
+    },
+    "WorkspaceStatus": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "starting",
+        "ready",
+        "stopping",
+        "stopped",
+        "sleeping",
+        "unavailable",
+        "failed",
+        "deleting"
+      ]
+    },
+    "WorkspaceStatusFact": {
+      "type": "object",
+      "properties": {
+        "current": {
+          "$ref": "#/$defs/WorkspaceStatus"
+        },
+        "previous": {
+          "$ref": "#/$defs/WorkspaceStatus"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "previous",
+        "current"
+      ]
+    }
+  }
+}

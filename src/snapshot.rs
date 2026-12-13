@@ -88,6 +88,47 @@ pub struct ArtifactUploadReceipt {
     pub completed_at: UnixMillis,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
+#[serde(rename_all = "snake_case")]
+pub enum ArtifactDownloadPurpose {
+    RuntimeSnapshot,
+}
+
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ArtifactDownloadCapability {
+    pub download_id: String,
+    pub bearer_token: String,
+    pub purpose: ArtifactDownloadPurpose,
+    pub runtime_owner_key: RuntimeOwnerKey,
+    pub runtime_id: RuntimeId,
+    pub snapshot_id: SnapshotId,
+    pub target_node_id: NodeId,
+    pub content_digest: String,
+    pub size_bytes: u64,
+    pub expires_at: UnixMillis,
+}
+
+impl fmt::Debug for ArtifactDownloadCapability {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("ArtifactDownloadCapability")
+            .field("download_id", &self.download_id)
+            .field("bearer_token", &"[redacted]")
+            .field("purpose", &self.purpose)
+            .field("runtime_owner_key", &self.runtime_owner_key)
+            .field("runtime_id", &self.runtime_id)
+            .field("snapshot_id", &self.snapshot_id)
+            .field("target_node_id", &self.target_node_id)
+            .field("content_digest", &self.content_digest)
+            .field("size_bytes", &self.size_bytes)
+            .field("expires_at", &self.expires_at)
+            .finish()
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
 #[serde(tag = "command", content = "params", rename_all = "snake_case")]
@@ -219,6 +260,7 @@ pub struct RestoreMigrationCommand {
     pub migration_id: MigrationId,
     pub snapshot_id: SnapshotId,
     pub target_lease: RuntimeLease,
+    pub download: ArtifactDownloadCapability,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

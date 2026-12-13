@@ -1,0 +1,528 @@
+{
+  "contractVersion": "praxis-management-http-conformance-v2",
+  "acceptedCsrfToken": "csrf-bound-token",
+  "requiredResponseHeaders": [
+    ["Cache-Control", "no-store"],
+    ["Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'"],
+    ["Cross-Origin-Resource-Policy", "same-site"],
+    ["Permissions-Policy", "camera=(), geolocation=(), microphone=()"],
+    ["Referrer-Policy", "no-referrer"],
+    ["X-Content-Type-Options", "nosniff"],
+    ["X-Frame-Options", "DENY"]
+  ],
+  "policies": [
+    {
+      "contractVersion": "praxis-management-endpoint-security-v1",
+      "id": "test.item.create",
+      "kind": "write",
+      "method": "POST",
+      "pathPattern": "/api/test-management/v1/items",
+      "audience": "praxis-test",
+      "exactPermission": {
+        "resource": "test.item",
+        "action": "create"
+      },
+      "assurance": {
+        "minimumAcr": "identity.authenticated",
+        "requiredAmr": [],
+        "reauthorizationRequired": true
+      },
+      "credentialMode": "bearer_only",
+      "cors": {
+        "mode": "exact_origins",
+        "allowCredentials": false,
+        "allowedOrigins": ["https://console.example.com"],
+        "requireOrigin": true
+      },
+      "csrf": "not_applicable_bearer_only",
+      "csrfHeaderName": null,
+      "allowedQueryParameters": [],
+      "body": {
+        "maximumBytes": 4096,
+        "contentType": "application/json",
+        "strictJson": true,
+        "dtoPolicyId": "test.item.create.v1",
+        "fields": [
+          {
+            "jsonPointer": "/name",
+            "kind": "plain_text",
+            "required": true,
+            "minimumBytes": 1,
+            "maximumBytes": 160,
+            "allowedValues": [],
+            "allowedSchemes": [],
+            "allowedOrigins": []
+          },
+          {
+            "jsonPointer": "/code",
+            "kind": "code",
+            "required": false,
+            "minimumBytes": 0,
+            "maximumBytes": 512,
+            "allowedValues": [],
+            "allowedSchemes": [],
+            "allowedOrigins": []
+          },
+          {
+            "jsonPointer": "/url",
+            "kind": "url",
+            "required": false,
+            "minimumBytes": 1,
+            "maximumBytes": 512,
+            "allowedValues": [],
+            "allowedSchemes": ["https"],
+            "allowedOrigins": []
+          }
+        ]
+      },
+      "idempotency": "required",
+      "expectedVersionRequired": false,
+      "rateLimit": {
+        "maximumRequests": 30,
+        "windowSeconds": 60
+      },
+      "audit": {
+        "successEvent": "test.item.created",
+        "rejectionEvent": "test.management.rejected"
+      }
+    },
+    {
+      "contractVersion": "praxis-management-endpoint-security-v1",
+      "id": "test.cookie_item.update",
+      "kind": "write",
+      "method": "PATCH",
+      "pathPattern": "/api/test-management/v1/cookie-items",
+      "audience": "praxis-test",
+      "exactPermission": {
+        "resource": "test.cookie_item",
+        "action": "update"
+      },
+      "assurance": {
+        "minimumAcr": "identity.authenticated",
+        "requiredAmr": [],
+        "reauthorizationRequired": true
+      },
+      "credentialMode": "cookie_session",
+      "cors": {
+        "mode": "exact_origins",
+        "allowCredentials": true,
+        "allowedOrigins": ["https://console.example.com"],
+        "requireOrigin": true
+      },
+      "csrf": "session_bound_token",
+      "csrfHeaderName": "X-CSRF-Token",
+      "allowedQueryParameters": [],
+      "body": {
+        "maximumBytes": 4096,
+        "contentType": "application/json",
+        "strictJson": true,
+        "dtoPolicyId": "test.cookie_item.update.v1",
+        "fields": [
+          {
+            "jsonPointer": "/name",
+            "kind": "plain_text",
+            "required": true,
+            "minimumBytes": 1,
+            "maximumBytes": 160,
+            "allowedValues": [],
+            "allowedSchemes": [],
+            "allowedOrigins": []
+          }
+        ]
+      },
+      "idempotency": "required",
+      "expectedVersionRequired": false,
+      "rateLimit": {
+        "maximumRequests": 30,
+        "windowSeconds": 60
+      },
+      "audit": {
+        "successEvent": "test.cookie_item.updated",
+        "rejectionEvent": "test.management.rejected"
+      }
+    }
+  ],
+  "cases": [
+    {
+      "name": "valid bearer mutation preserves declared code",
+      "method": "POST",
+      "path": "/api/test-management/v1/items",
+      "headers": [
+        ["Origin", "https://console.example.com"],
+        ["Authorization", "Bearer access-token"],
+        ["Content-Type", "application/json"],
+        ["Idempotency-Key", "request-a"]
+      ],
+      "body": "{\"name\":\"safe\",\"code\":\"<script>alert(1)</script>\",\"url\":\"https://api.example.com/v1\"}",
+      "expectedStatus": 204,
+      "expectedCode": "",
+      "expectedHeaders": [
+        ["Access-Control-Allow-Origin", "https://console.example.com"],
+        ["Vary", "Origin"]
+      ],
+      "forbiddenHeaders": ["Access-Control-Allow-Credentials"]
+    },
+    {
+      "name": "wrong method is not an undeclared management route",
+      "method": "PUT",
+      "path": "/api/test-management/v1/items",
+      "headers": [
+        ["Origin", "https://console.example.com"],
+        ["Authorization", "Bearer access-token"],
+        ["Content-Type", "application/json"],
+        ["Idempotency-Key", "request-a"]
+      ],
+      "body": "{\"name\":\"safe\"}",
+      "expectedStatus": 404,
+      "expectedCode": "management.route_not_found",
+      "expectedHeaders": [["Content-Type", "application/json"]],
+      "forbiddenHeaders": ["Access-Control-Allow-Origin"]
+    },
+    {
+      "name": "mutation without origin",
+      "method": "POST",
+      "path": "/api/test-management/v1/items",
+      "headers": [
+        ["Authorization", "Bearer access-token"],
+        ["Content-Type", "application/json"],
+        ["Idempotency-Key", "request-a"]
+      ],
+      "body": "{\"name\":\"safe\"}",
+      "expectedStatus": 403,
+      "expectedCode": "management.origin_required",
+      "expectedHeaders": [["Content-Type", "application/json"]],
+      "forbiddenHeaders": ["Access-Control-Allow-Origin"]
+    },
+    {
+      "name": "untrusted origin suffix",
+      "method": "POST",
+      "path": "/api/test-management/v1/items",
+      "headers": [
+        ["Origin", "https://console.example.com.attacker.invalid"],
+        ["Authorization", "Bearer access-token"],
+        ["Content-Type", "application/json"],
+        ["Idempotency-Key", "request-a"]
+      ],
+      "body": "{\"name\":\"safe\"}",
+      "expectedStatus": 403,
+      "expectedCode": "management.origin_forbidden",
+      "expectedHeaders": [["Content-Type", "application/json"]],
+      "forbiddenHeaders": ["Access-Control-Allow-Origin"]
+    },
+    {
+      "name": "null origin",
+      "method": "POST",
+      "path": "/api/test-management/v1/items",
+      "headers": [
+        ["Origin", "null"],
+        ["Authorization", "Bearer access-token"],
+        ["Content-Type", "application/json"],
+        ["Idempotency-Key", "request-a"]
+      ],
+      "body": "{\"name\":\"safe\"}",
+      "expectedStatus": 403,
+      "expectedCode": "management.origin_forbidden",
+      "expectedHeaders": [["Content-Type", "application/json"]],
+      "forbiddenHeaders": ["Access-Control-Allow-Origin"]
+    },
+    {
+      "name": "duplicate authorization",
+      "method": "POST",
+      "path": "/api/test-management/v1/items",
+      "headers": [
+        ["Origin", "https://console.example.com"],
+        ["Authorization", "Bearer first"],
+        ["Authorization", "Bearer second"],
+        ["Content-Type", "application/json"],
+        ["Idempotency-Key", "request-a"]
+      ],
+      "body": "{\"name\":\"safe\"}",
+      "expectedStatus": 401,
+      "expectedCode": "management.authorization_invalid",
+      "expectedHeaders": [
+        ["Content-Type", "application/json"],
+        ["WWW-Authenticate", "Bearer"],
+        ["Access-Control-Allow-Origin", "https://console.example.com"],
+        ["Vary", "Origin"]
+      ],
+      "forbiddenHeaders": []
+    },
+    {
+      "name": "wrong authorization scheme",
+      "method": "POST",
+      "path": "/api/test-management/v1/items",
+      "headers": [
+        ["Origin", "https://console.example.com"],
+        ["Authorization", "Basic access-token"],
+        ["Content-Type", "application/json"],
+        ["Idempotency-Key", "request-a"]
+      ],
+      "body": "{\"name\":\"safe\"}",
+      "expectedStatus": 401,
+      "expectedCode": "management.authorization_invalid",
+      "expectedHeaders": [
+        ["Content-Type", "application/json"],
+        ["WWW-Authenticate", "Bearer"],
+        ["Access-Control-Allow-Origin", "https://console.example.com"]
+      ],
+      "forbiddenHeaders": []
+    },
+    {
+      "name": "bearer route rejects ambient cookie",
+      "method": "POST",
+      "path": "/api/test-management/v1/items",
+      "headers": [
+        ["Origin", "https://console.example.com"],
+        ["Authorization", "Bearer access-token"],
+        ["Cookie", "session=ambient"],
+        ["Content-Type", "application/json"],
+        ["Idempotency-Key", "request-a"]
+      ],
+      "body": "{\"name\":\"safe\"}",
+      "expectedStatus": 401,
+      "expectedCode": "management.authorization_invalid",
+      "expectedHeaders": [
+        ["Content-Type", "application/json"],
+        ["WWW-Authenticate", "Bearer"],
+        ["Access-Control-Allow-Origin", "https://console.example.com"]
+      ],
+      "forbiddenHeaders": []
+    },
+    {
+      "name": "self reported tenant header",
+      "method": "POST",
+      "path": "/api/test-management/v1/items",
+      "headers": [
+        ["Origin", "https://console.example.com"],
+        ["Authorization", "Bearer access-token"],
+        ["X-Tenant-ID", "tenant-attacker"],
+        ["Content-Type", "application/json"],
+        ["Idempotency-Key", "request-a"]
+      ],
+      "body": "{\"name\":\"safe\"}",
+      "expectedStatus": 400,
+      "expectedCode": "management.request_shape_invalid",
+      "expectedHeaders": [
+        ["Content-Type", "application/json"],
+        ["Access-Control-Allow-Origin", "https://console.example.com"]
+      ],
+      "forbiddenHeaders": []
+    },
+    {
+      "name": "self reported tenant query",
+      "method": "POST",
+      "path": "/api/test-management/v1/items?tenant_id=tenant-attacker",
+      "headers": [
+        ["Origin", "https://console.example.com"],
+        ["Authorization", "Bearer access-token"],
+        ["Content-Type", "application/json"],
+        ["Idempotency-Key", "request-a"]
+      ],
+      "body": "{\"name\":\"safe\"}",
+      "expectedStatus": 400,
+      "expectedCode": "management.request_target_invalid",
+      "expectedHeaders": [
+        ["Content-Type", "application/json"],
+        ["Access-Control-Allow-Origin", "https://console.example.com"]
+      ],
+      "forbiddenHeaders": []
+    },
+    {
+      "name": "missing idempotency key",
+      "method": "POST",
+      "path": "/api/test-management/v1/items",
+      "headers": [
+        ["Origin", "https://console.example.com"],
+        ["Authorization", "Bearer access-token"],
+        ["Content-Type", "application/json"]
+      ],
+      "body": "{\"name\":\"safe\"}",
+      "expectedStatus": 400,
+      "expectedCode": "management.request_shape_invalid",
+      "expectedHeaders": [
+        ["Content-Type", "application/json"],
+        ["Access-Control-Allow-Origin", "https://console.example.com"]
+      ],
+      "forbiddenHeaders": []
+    },
+    {
+      "name": "duplicate json member",
+      "method": "POST",
+      "path": "/api/test-management/v1/items",
+      "headers": [
+        ["Origin", "https://console.example.com"],
+        ["Authorization", "Bearer access-token"],
+        ["Content-Type", "application/json"],
+        ["Idempotency-Key", "request-a"]
+      ],
+      "body": "{\"name\":\"safe\",\"name\":\"attacker\"}",
+      "expectedStatus": 400,
+      "expectedCode": "management.body_invalid",
+      "expectedHeaders": [
+        ["Content-Type", "application/json"],
+        ["Access-Control-Allow-Origin", "https://console.example.com"]
+      ],
+      "forbiddenHeaders": []
+    },
+    {
+      "name": "undeclared dto field",
+      "method": "POST",
+      "path": "/api/test-management/v1/items",
+      "headers": [
+        ["Origin", "https://console.example.com"],
+        ["Authorization", "Bearer access-token"],
+        ["Content-Type", "application/json"],
+        ["Idempotency-Key", "request-a"]
+      ],
+      "body": "{\"name\":\"safe\",\"tenant_id\":\"tenant-attacker\"}",
+      "expectedStatus": 400,
+      "expectedCode": "management.body_field_undeclared",
+      "expectedHeaders": [
+        ["Content-Type", "application/json"],
+        ["Access-Control-Allow-Origin", "https://console.example.com"]
+      ],
+      "forbiddenHeaders": []
+    },
+    {
+      "name": "plain text markup",
+      "method": "POST",
+      "path": "/api/test-management/v1/items",
+      "headers": [
+        ["Origin", "https://console.example.com"],
+        ["Authorization", "Bearer access-token"],
+        ["Content-Type", "application/json"],
+        ["Idempotency-Key", "request-a"]
+      ],
+      "body": "{\"name\":\"<script>\"}",
+      "expectedStatus": 400,
+      "expectedCode": "management.body_field_invalid",
+      "expectedHeaders": [
+        ["Content-Type", "application/json"],
+        ["Access-Control-Allow-Origin", "https://console.example.com"]
+      ],
+      "forbiddenHeaders": []
+    },
+    {
+      "name": "dangerous url scheme",
+      "method": "POST",
+      "path": "/api/test-management/v1/items",
+      "headers": [
+        ["Origin", "https://console.example.com"],
+        ["Authorization", "Bearer access-token"],
+        ["Content-Type", "application/json"],
+        ["Idempotency-Key", "request-a"]
+      ],
+      "body": "{\"name\":\"safe\",\"url\":\"javascript:alert(1)\"}",
+      "expectedStatus": 400,
+      "expectedCode": "management.body_field_invalid",
+      "expectedHeaders": [
+        ["Content-Type", "application/json"],
+        ["Access-Control-Allow-Origin", "https://console.example.com"]
+      ],
+      "forbiddenHeaders": []
+    },
+    {
+      "name": "valid bearer preflight",
+      "method": "OPTIONS",
+      "path": "/api/test-management/v1/items",
+      "headers": [
+        ["Origin", "https://console.example.com"],
+        ["Access-Control-Request-Method", "POST"],
+        ["Access-Control-Request-Headers", "authorization, content-type, idempotency-key"]
+      ],
+      "body": "",
+      "expectedStatus": 204,
+      "expectedCode": "",
+      "expectedHeaders": [
+        ["Access-Control-Allow-Origin", "https://console.example.com"],
+        ["Access-Control-Allow-Methods", "POST"],
+        ["Access-Control-Allow-Headers", "Authorization, Content-Type, Idempotency-Key"],
+        ["Access-Control-Max-Age", "600"]
+      ],
+      "forbiddenHeaders": ["Access-Control-Allow-Credentials"]
+    },
+    {
+      "name": "valid cookie csrf mutation",
+      "method": "PATCH",
+      "path": "/api/test-management/v1/cookie-items",
+      "headers": [
+        ["Origin", "https://console.example.com"],
+        ["Cookie", "session=current"],
+        ["X-CSRF-Token", "csrf-bound-token"],
+        ["Content-Type", "application/json"],
+        ["Idempotency-Key", "request-cookie"]
+      ],
+      "body": "{\"name\":\"safe\"}",
+      "expectedStatus": 204,
+      "expectedCode": "",
+      "expectedHeaders": [
+        ["Access-Control-Allow-Origin", "https://console.example.com"],
+        ["Access-Control-Allow-Credentials", "true"],
+        ["Vary", "Origin"]
+      ],
+      "forbiddenHeaders": ["WWW-Authenticate"]
+    },
+    {
+      "name": "cookie mutation missing csrf",
+      "method": "PATCH",
+      "path": "/api/test-management/v1/cookie-items",
+      "headers": [
+        ["Origin", "https://console.example.com"],
+        ["Cookie", "session=current"],
+        ["Content-Type", "application/json"],
+        ["Idempotency-Key", "request-cookie"]
+      ],
+      "body": "{\"name\":\"safe\"}",
+      "expectedStatus": 403,
+      "expectedCode": "management.csrf_invalid",
+      "expectedHeaders": [
+        ["Content-Type", "application/json"],
+        ["Access-Control-Allow-Origin", "https://console.example.com"],
+        ["Access-Control-Allow-Credentials", "true"]
+      ],
+      "forbiddenHeaders": ["WWW-Authenticate"]
+    },
+    {
+      "name": "cookie mutation rejects unbound csrf",
+      "method": "PATCH",
+      "path": "/api/test-management/v1/cookie-items",
+      "headers": [
+        ["Origin", "https://console.example.com"],
+        ["Cookie", "session=current"],
+        ["X-CSRF-Token", "csrf-other-session"],
+        ["Content-Type", "application/json"],
+        ["Idempotency-Key", "request-cookie"]
+      ],
+      "body": "{\"name\":\"safe\"}",
+      "expectedStatus": 403,
+      "expectedCode": "management.csrf_invalid",
+      "expectedHeaders": [
+        ["Content-Type", "application/json"],
+        ["Access-Control-Allow-Origin", "https://console.example.com"],
+        ["Access-Control-Allow-Credentials", "true"]
+      ],
+      "forbiddenHeaders": ["WWW-Authenticate"]
+    },
+    {
+      "name": "valid cookie csrf preflight",
+      "method": "OPTIONS",
+      "path": "/api/test-management/v1/cookie-items",
+      "headers": [
+        ["Origin", "https://console.example.com"],
+        ["Access-Control-Request-Method", "PATCH"],
+        ["Access-Control-Request-Headers", "content-type, idempotency-key, x-csrf-token"]
+      ],
+      "body": "",
+      "expectedStatus": 204,
+      "expectedCode": "",
+      "expectedHeaders": [
+        ["Access-Control-Allow-Origin", "https://console.example.com"],
+        ["Access-Control-Allow-Credentials", "true"],
+        ["Access-Control-Allow-Methods", "PATCH"],
+        ["Access-Control-Allow-Headers", "Content-Type, Idempotency-Key, X-Csrf-Token"],
+        ["Access-Control-Max-Age", "600"]
+      ],
+      "forbiddenHeaders": []
+    }
+  ]
+}

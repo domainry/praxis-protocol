@@ -1,0 +1,15 @@
+{
+  "challenge": {
+    "challengeId": "challenge-01",
+    "approvalId": "approval-01",
+    "expectedVersion": 7,
+    "workspaceId": "workspace-01",
+    "runId": "run-01",
+    "toolRequestDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "policyRevision": "policy-2026-12-10",
+    "decision": "approve",
+    "issuedAt": 1796889600000,
+    "expiresAt": 1796889660000
+  },
+  "expectedPayload": "{\"challengeId\":\"challenge-01\",\"approvalId\":\"approval-01\",\"expectedVersion\":7,\"workspaceId\":\"workspace-01\",\"runId\":\"run-01\",\"toolRequestDigest\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"policyRevision\":\"policy-2026-12-10\",\"decision\":\"approve\",\"issuedAt\":1796889600000,\"expiresAt\":1796889660000}\npraxis-trusted-approval-v2"
+}

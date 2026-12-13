@@ -2,9 +2,19 @@ package praxisprotocol
 
 import (
 	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 )
+
+func TestNodeAuthenticationFormattingRedactsProofs(t *testing.T) {
+	authentication := NodeAuthentication{IssuedAt: 1, Signature: "node-signature"}
+	enrollment := NodeEnrollmentAuthentication{IssuedAt: 1, MAC: "enrollment-mac"}
+	formatted := fmt.Sprintf("%+v %#v %+v %#v", authentication, authentication, enrollment, enrollment)
+	if strings.Contains(formatted, authentication.Signature) || strings.Contains(formatted, enrollment.MAC) || !strings.Contains(formatted, "[redacted]") {
+		t.Fatalf("Node authentication formatting leaked proof material: %s", formatted)
+	}
+}
 
 func TestNodeSigningPayloadUsesRustWireOrderAndDomain(t *testing.T) {
 	requiresSession := false
@@ -32,7 +42,7 @@ func TestNodeSigningPayloadUsesRustWireOrderAndDomain(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	expected := `{"nodeId":"node-a","displayName":"Node A","publicKey":"public-key","placement":{"kind":"local","requiresUserSession":false},"capabilities":{"operatingSystem":"linux","architecture":"x86_64","runtimeDrivers":["docker"],"resources":{"cpuTotalMillis":1000,"cpuAvailableMillis":500,"memoryTotalBytes":2048,"memoryAvailableBytes":1024,"diskTotalBytes":4096,"diskAvailableBytes":2048},"maxActiveRuntimes":1,"supportsPersistentVolumes":true,"supportsSnapshots":false,"supportsMigrationSource":false,"supportsMigrationTarget":false,"supportsDirectConnection":false,"supportsEncryptedRelay":false,"labels":{}},"protocolVersion":{"major":6,"minor":0,"patch":0},"enrollment":{"issuedAt":123,"mac":"mac"}}
+	expected := `{"nodeId":"node-a","displayName":"Node A","publicKey":"public-key","placement":{"kind":"local","requiresUserSession":false},"capabilities":{"operatingSystem":"linux","architecture":"x86_64","runtimeDrivers":["docker"],"resources":{"cpuTotalMillis":1000,"cpuAvailableMillis":500,"memoryTotalBytes":2048,"memoryAvailableBytes":1024,"diskTotalBytes":4096,"diskAvailableBytes":2048},"maxActiveRuntimes":1,"supportsPersistentVolumes":true,"supportsSnapshots":false,"supportsMigrationSource":false,"supportsMigrationTarget":false,"supportsDirectConnection":false,"supportsEncryptedRelay":false,"labels":{}},"protocolVersion":{"major":9,"minor":6,"patch":0},"enrollment":{"issuedAt":123,"mac":"mac"}}
 praxis-node-proof-v1
 123`
 	if string(payload) != expected {

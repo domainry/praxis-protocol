@@ -252,6 +252,31 @@ func (value RuntimeAccess) String() string {
 
 func (value RuntimeAccess) GoString() string { return value.String() }
 
+func (value RuntimeAccess) Format(state fmt.State, _ rune) {
+	_, _ = state.Write([]byte(value.String()))
+}
+
+type WorkspaceAccessProfile string
+
+const WorkspaceAccessClientV1 WorkspaceAccessProfile = "workspace_client_v1"
+
+type WorkspaceAccess struct {
+	WorkspaceID WorkspaceID            `json:"workspaceId"`
+	Profile     WorkspaceAccessProfile `json:"profile"`
+	Token       string                 `json:"token"`
+	ExpiresAt   UnixMillis             `json:"expiresAt"`
+}
+
+func (value WorkspaceAccess) String() string {
+	return fmt.Sprintf("WorkspaceAccess{workspace_id:%q, profile:%q, token:[redacted], expires_at:%d}", value.WorkspaceID, value.Profile, value.ExpiresAt)
+}
+
+func (value WorkspaceAccess) GoString() string { return value.String() }
+
+func (value WorkspaceAccess) Format(state fmt.State, _ rune) {
+	_, _ = state.Write([]byte(value.String()))
+}
+
 type RuntimePrincipalAccess struct {
 	DPoPAccessToken       string     `json:"dpopAccessToken"`
 	ExpiresAt             UnixMillis `json:"expiresAt"`

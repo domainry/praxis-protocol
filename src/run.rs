@@ -1,5 +1,6 @@
 use crate::{CommandId, EventSequence, RunId, SessionId, UnixMillis, WorkspaceId};
 use serde::{Deserialize, Serialize};
+use std::fmt;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
@@ -26,7 +27,7 @@ pub struct Run {
     pub error: Option<RunError>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct RunError {
@@ -35,14 +36,35 @@ pub struct RunError {
     pub retryable: bool,
 }
 
+impl fmt::Debug for RunError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("RunError")
+            .field("code", &self.code)
+            .field("message", &"[redacted]")
+            .field("retryable", &self.retryable)
+            .finish()
+    }
+}
+
 /// ACP-compatible payload whose body is validated by the ACP schema version in `media_type`.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct AgentPayload {
     pub media_type: String,
     #[cfg_attr(feature = "codegen", ts(type = "unknown"))]
     pub body: serde_json::Value,
+}
+
+impl fmt::Debug for AgentPayload {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("AgentPayload")
+            .field("media_type", &self.media_type)
+            .field("body", &"[redacted]")
+            .finish()
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -76,13 +98,24 @@ pub struct SteerRunCommand {
     pub input: AgentPayload,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct StopRunCommand {
     pub command_id: CommandId,
     pub run_id: RunId,
     pub reason: String,
+}
+
+impl fmt::Debug for StopRunCommand {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("StopRunCommand")
+            .field("command_id", &self.command_id)
+            .field("run_id", &self.run_id)
+            .field("reason", &"[redacted]")
+            .finish()
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -135,5 +168,27 @@ mod tests {
             }))
             .is_err()
         );
+    }
+
+    #[test]
+    fn run_error_and_agent_payload_debug_redact_untrusted_content() {
+        let error = RunError {
+            code: "provider_failed".to_owned(),
+            message: "provider-token-must-not-leak".to_owned(),
+            retryable: true,
+        };
+        let payload = AgentPayload {
+            media_type: "application/json".to_owned(),
+            body: serde_json::json!({"token": "model-token-must-not-leak"}),
+        };
+        let stop = StopRunCommand {
+            command_id: CommandId("command-1".to_owned()),
+            run_id: RunId("run-1".to_owned()),
+            reason: "user-prompt-must-not-leak".to_owned(),
+        };
+
+        assert!(!format!("{error:?}").contains("provider-token-must-not-leak"));
+        assert!(!format!("{payload:?}").contains("model-token-must-not-leak"));
+        assert!(!format!("{stop:?}").contains("user-prompt-must-not-leak"));
     }
 }

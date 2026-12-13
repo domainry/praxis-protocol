@@ -1,0 +1,161 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WorkspaceConnectionApiSchema",
+  "type": "object",
+  "properties": {
+    "connection": {
+      "$ref": "#/$defs/WorkspaceConnection"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "connection"
+  ],
+  "$defs": {
+    "NodeId": {
+      "description": "Stable identity of a node daemon installation.",
+      "type": "string"
+    },
+    "RelayClientProxyAccess": {
+      "type": "object",
+      "properties": {
+        "connectionTicket": {
+          "type": "string"
+        },
+        "endpoint": {
+          "type": "string"
+        },
+        "expiresAt": {
+          "$ref": "#/$defs/UnixMillis"
+        },
+        "frameKey": {
+          "type": "string"
+        },
+        "scope": {
+          "$ref": "#/$defs/RelayRouteScope"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "endpoint",
+        "connectionTicket",
+        "frameKey",
+        "expiresAt",
+        "scope"
+      ]
+    },
+    "RelayRouteScope": {
+      "type": "object",
+      "properties": {
+        "authorizationRevision": {
+          "type": "string"
+        },
+        "nodeId": {
+          "$ref": "#/$defs/NodeId"
+        },
+        "routeId": {
+          "type": "string"
+        },
+        "runtimeId": {
+          "$ref": "#/$defs/RuntimeId"
+        },
+        "tenantId": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "tenantId",
+        "userId",
+        "runtimeId",
+        "nodeId",
+        "routeId",
+        "authorizationRevision"
+      ]
+    },
+    "RuntimeId": {
+      "description": "Identity of one disposable user Runtime instance.",
+      "type": "string"
+    },
+    "UnixMillis": {
+      "description": "Milliseconds since the Unix epoch.",
+      "type": "integer",
+      "format": "int64"
+    },
+    "WorkspaceAccess": {
+      "type": "object",
+      "properties": {
+        "expiresAt": {
+          "$ref": "#/$defs/UnixMillis"
+        },
+        "profile": {
+          "$ref": "#/$defs/WorkspaceAccessProfile"
+        },
+        "token": {
+          "type": "string"
+        },
+        "workspaceId": {
+          "$ref": "#/$defs/WorkspaceId"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "workspaceId",
+        "profile",
+        "token",
+        "expiresAt"
+      ]
+    },
+    "WorkspaceAccessProfile": {
+      "type": "string",
+      "enum": [
+        "workspace_client_v1"
+      ]
+    },
+    "WorkspaceConnection": {
+      "type": "object",
+      "properties": {
+        "access": {
+          "$ref": "#/$defs/WorkspaceAccess"
+        },
+        "endpoint": {
+          "type": "string"
+        },
+        "nodeId": {
+          "$ref": "#/$defs/NodeId"
+        },
+        "relay": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RelayClientProxyAccess"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "runtimeId": {
+          "$ref": "#/$defs/RuntimeId"
+        },
+        "workspaceId": {
+          "$ref": "#/$defs/WorkspaceId"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "workspaceId",
+        "runtimeId",
+        "nodeId",
+        "endpoint",
+        "access"
+      ]
+    },
+    "WorkspaceId": {
+      "description": "Stable identity of a logical code workspace inside a user Runtime.",
+      "type": "string"
+    }
+  }
+}

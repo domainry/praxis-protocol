@@ -15,13 +15,19 @@ type NodeID string
 type RuntimeID string
 type SessionID string
 type RunID string
+type ApprovalID string
 type SnapshotID string
 type MigrationID string
 type CommandID string
 type LeaseID string
+type DeviceID string
 type RepositoryBindingID string
 type EnvironmentID string
+type EventID string
 type EventSequence uint64
+type MessageID string
+type UsageObservationID string
+type UsageObservationSequence uint64
 type UnixMillis int64
 
 type RejectionCode string

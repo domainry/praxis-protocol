@@ -49,6 +49,86 @@
         "deny"
       ]
     },
+    "ApprovalDecisionAuthority": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "authority": {
+              "type": "object",
+              "properties": {
+                "policyRevision": {
+                  "type": "string"
+                },
+                "tenantId": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "tenantId",
+                "policyRevision"
+              ]
+            },
+            "kind": {
+              "type": "string",
+              "const": "enterprise_policy"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "authority"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "authority": {
+              "type": "object",
+              "properties": {
+                "authorizationRevision": {
+                  "type": "string"
+                },
+                "deviceId": {
+                  "$ref": "#/$defs/DeviceId"
+                },
+                "deviceKeyFingerprint": {
+                  "type": "string"
+                },
+                "policyRevision": {
+                  "type": "string"
+                },
+                "tenantId": {
+                  "type": "string"
+                },
+                "userId": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "tenantId",
+                "userId",
+                "deviceId",
+                "authorizationRevision",
+                "deviceKeyFingerprint",
+                "policyRevision"
+              ]
+            },
+            "kind": {
+              "type": "string",
+              "const": "trusted_device"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "authority"
+          ]
+        }
+      ]
+    },
     "ApprovalId": {
       "description": "Identity of a multi-device approval request.",
       "type": "string"
@@ -59,45 +139,19 @@
         "approvalId": {
           "$ref": "#/$defs/ApprovalId"
         },
-        "description": {
-          "type": "string"
-        },
-        "expiresAt": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/UnixMillis"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "requestedAt": {
-          "$ref": "#/$defs/UnixMillis"
-        },
-        "runId": {
-          "$ref": "#/$defs/RunId"
-        },
-        "title": {
-          "type": "string"
+        "toolRequest": {
+          "$ref": "#/$defs/ToolRequestFact"
         },
         "version": {
           "type": "integer",
           "format": "uint64",
           "minimum": 0
-        },
-        "workspaceId": {
-          "$ref": "#/$defs/WorkspaceId"
         }
       },
       "additionalProperties": false,
       "required": [
         "approvalId",
-        "workspaceId",
-        "runId",
-        "title",
-        "description",
-        "requestedAt",
+        "toolRequest",
         "version"
       ]
     },
@@ -107,18 +161,18 @@
         "approvalId": {
           "$ref": "#/$defs/ApprovalId"
         },
-        "resolvedAt": {
-          "$ref": "#/$defs/UnixMillis"
-        },
-        "resolvedByDeviceId": {
+        "authority": {
           "anyOf": [
             {
-              "$ref": "#/$defs/DeviceId"
+              "$ref": "#/$defs/ApprovalDecisionAuthority"
             },
             {
               "type": "null"
             }
           ]
+        },
+        "resolvedAt": {
+          "$ref": "#/$defs/UnixMillis"
         },
         "status": {
           "$ref": "#/$defs/ApprovalStatus"
@@ -156,11 +210,14 @@
       "type": "string"
     },
     "ResolveApprovalCommand": {
-      "description": "Optimistic version makes the first valid device response the only accepted response.",
+      "description": "Final governed decision delivered by Control to the Runtime.\n\nRuntime never reads enterprise role, policy, or device storage. It authenticates the\nControl caller and checks only immutable Runtime bindings, optimistic version, decision\nlifetime, and the high-risk trusted-device invariant.",
       "type": "object",
       "properties": {
         "approvalId": {
           "$ref": "#/$defs/ApprovalId"
+        },
+        "authority": {
+          "$ref": "#/$defs/ApprovalDecisionAuthority"
         },
         "commandId": {
           "$ref": "#/$defs/CommandId"
@@ -168,16 +225,25 @@
         "decision": {
           "$ref": "#/$defs/ApprovalDecision"
         },
-        "deviceId": {
-          "$ref": "#/$defs/DeviceId"
-        },
         "expectedVersion": {
           "type": "integer",
           "format": "uint64",
           "minimum": 0
         },
+        "expiresAt": {
+          "$ref": "#/$defs/UnixMillis"
+        },
         "respondedAt": {
           "$ref": "#/$defs/UnixMillis"
+        },
+        "runId": {
+          "$ref": "#/$defs/RunId"
+        },
+        "toolRequestDigest": {
+          "type": "string"
+        },
+        "workspaceId": {
+          "$ref": "#/$defs/WorkspaceId"
         }
       },
       "additionalProperties": false,
@@ -185,9 +251,13 @@
         "commandId",
         "approvalId",
         "expectedVersion",
-        "deviceId",
+        "workspaceId",
+        "runId",
+        "toolRequestDigest",
+        "authority",
         "decision",
-        "respondedAt"
+        "respondedAt",
+        "expiresAt"
       ]
     },
     "ResolveApprovalResult": {
@@ -273,6 +343,91 @@
     "RunId": {
       "description": "Identity of a durable Agent execution.",
       "type": "string"
+    },
+    "SessionId": {
+      "description": "Identity of an Agent conversation inside a Workspace.",
+      "type": "string"
+    },
+    "ToolCapability": {
+      "type": "string",
+      "enum": [
+        "workspace_read",
+        "workspace_change",
+        "process_execution",
+        "network_access",
+        "integration_call",
+        "external_agent_action",
+        "unknown"
+      ]
+    },
+    "ToolRequestFact": {
+      "description": "Low-sensitivity Runtime fact created before a tool permission is resolved.\n\nThe provider, capability, and minimum risk are selected by Runtime-owned code. The\nexternal Agent title, prompt, command, arguments, and tool output never cross the\nRuntime boundary. Their digest still binds the final decision to the exact request.",
+      "type": "object",
+      "properties": {
+        "capability": {
+          "$ref": "#/$defs/ToolCapability"
+        },
+        "expiresAt": {
+          "$ref": "#/$defs/UnixMillis"
+        },
+        "minimumRisk": {
+          "$ref": "#/$defs/ToolRiskLevel"
+        },
+        "origin": {
+          "$ref": "#/$defs/ToolRequestOrigin"
+        },
+        "payloadDigest": {
+          "type": "string"
+        },
+        "provider": {
+          "type": "string"
+        },
+        "requestDigest": {
+          "type": "string"
+        },
+        "requestedAt": {
+          "$ref": "#/$defs/UnixMillis"
+        },
+        "runId": {
+          "$ref": "#/$defs/RunId"
+        },
+        "sessionId": {
+          "$ref": "#/$defs/SessionId"
+        },
+        "workspaceId": {
+          "$ref": "#/$defs/WorkspaceId"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "workspaceId",
+        "sessionId",
+        "runId",
+        "origin",
+        "provider",
+        "capability",
+        "minimumRisk",
+        "payloadDigest",
+        "requestDigest",
+        "requestedAt",
+        "expiresAt"
+      ]
+    },
+    "ToolRequestOrigin": {
+      "type": "string",
+      "enum": [
+        "external_coding_agent",
+        "runtime_tool"
+      ]
+    },
+    "ToolRiskLevel": {
+      "type": "string",
+      "enum": [
+        "low",
+        "medium",
+        "high",
+        "critical"
+      ]
     },
     "UnixMillis": {
       "description": "Milliseconds since the Unix epoch.",

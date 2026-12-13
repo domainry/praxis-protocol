@@ -1,0 +1,17 @@
+{
+  "secret": "root-secret",
+  "expiresAt": 2000000,
+  "workspaceId": "workspace-a",
+  "profile": "workspace_client_v1",
+  "scope": {
+    "tenantId": "tenant-a",
+    "userId": "user-a",
+    "runtimeId": "runtime-a",
+    "nodeId": "node-a",
+    "routeId": "route-a",
+    "authorizationRevision": "revision-a"
+  },
+  "runtimeAccessToken": "v1.2000000.Gn_5YlbbUGjBxaLwIo5C09abEcdQWq4RMpsKBhBfrYA",
+  "workspaceAccessToken": "v2.2000000.d29ya3NwYWNlLWE.workspace_client_v1.Ec43zKY_SaMW8IcMUqgTZhG1hYa2zHoCAzRrNmkVgD0",
+  "relayFrameKey": "rfk2.2000000.zIKiwqHTfLDWoRZ_UjBrcjFxBdj94nxuugEVS2teCRc"
+}

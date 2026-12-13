@@ -91,7 +91,7 @@ pub struct NodeCapabilities {
     pub labels: BTreeMap<String, String>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct NodeAuthentication {
@@ -99,12 +99,32 @@ pub struct NodeAuthentication {
     pub signature: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+impl std::fmt::Debug for NodeAuthentication {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("NodeAuthentication")
+            .field("issued_at", &self.issued_at)
+            .field("signature", &"[redacted]")
+            .finish()
+    }
+}
+
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct NodeEnrollmentAuthentication {
     pub issued_at: UnixMillis,
     pub mac: String,
+}
+
+impl std::fmt::Debug for NodeEnrollmentAuthentication {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("NodeEnrollmentAuthentication")
+            .field("issued_at", &self.issued_at)
+            .field("mac", &"[redacted]")
+            .finish()
+    }
 }
 
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -359,5 +379,22 @@ mod tests {
             "{\"keyId\":\"control-key-1\",\"issuedAt\":1000,\"expiresAt\":31000,\"nodeId\":\"node-a\",\"acknowledgedSequence\":7,\"acknowledgedAt\":1001,\"commands\":[]}\npraxis-control-node-command-v1"
         );
         assert!(!format!("{response:?}").contains("secret-signature"));
+    }
+
+    #[test]
+    fn node_authentication_debug_redacts_proofs() {
+        let authentication = NodeAuthentication {
+            issued_at: UnixMillis(1_000),
+            signature: "node-signature".to_string(),
+        };
+        let enrollment = NodeEnrollmentAuthentication {
+            issued_at: UnixMillis(1_000),
+            mac: "enrollment-mac".to_string(),
+        };
+
+        let debug = format!("{authentication:?} {enrollment:?}");
+        assert!(debug.contains("[redacted]"));
+        assert!(!debug.contains("node-signature"));
+        assert!(!debug.contains("enrollment-mac"));
     }
 }

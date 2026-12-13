@@ -88,6 +88,9 @@
         "expiresAt": {
           "$ref": "#/$defs/UnixMillis"
         },
+        "frameKey": {
+          "type": "string"
+        },
         "scope": {
           "$ref": "#/$defs/RelayRouteScope"
         }
@@ -96,6 +99,7 @@
       "required": [
         "endpoint",
         "connectionTicket",
+        "frameKey",
         "expiresAt",
         "scope"
       ]

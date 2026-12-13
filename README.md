@@ -42,7 +42,7 @@ Rust 类型是协议源文件：
 - `go/managementhttp`：共享 Go 管理端 HTTP 执行包；只消费正式策略类型，不依赖具体 Identity/数据库/业务 Handler，也不处理 Prompt、代码、Diff、工具结果或 Provider Payload。
 - `management_axum`：共享 Rust/Axum 管理端 HTTP 执行模块；只在启用 `management-axum` Feature 时编译，不依赖具体 Identity、数据库或业务 Handler。
 - `fixtures/management-security-policy-v1.json`：Rust 与 Go 共用的管理端安全策略有效性样例，防止不同语言实现产生相反判定。
-- `fixtures/management-http-request-v1.json`：共享管理端 HTTP 请求安全夹具，固定缺失 Origin、后缀伪造 Origin、重复 Authorization 和 PlainText 标记注入等拒绝语义。
+- `fixtures/management-http-conformance-v2.json`：Go 与 Rust/Axum 共用的管理端 HTTP 执行夹具；同一组策略和请求必须得到完全相同的状态码、单一稳定错误对象、基础安全响应头和 CORS Header。样例覆盖错误 Method、Origin/null/后缀伪造、Bearer/Cookie 混用、重复 Authorization、Tenant 自报 Header/Query、幂等、严格 JSON、PlainText/URL 拒绝、Code 原样通过以及 Session-bound CSRF/Preflight。
 
 生成并检查：
 

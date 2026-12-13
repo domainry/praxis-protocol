@@ -5,11 +5,15 @@
   "properties": {
     "trustedApprovalRequest": {
       "$ref": "#/$defs/TrustedApprovalRequest"
+    },
+    "verifiedTrustedApproval": {
+      "$ref": "#/$defs/VerifiedTrustedApproval"
     }
   },
   "additionalProperties": false,
   "required": [
-    "trustedApprovalRequest"
+    "trustedApprovalRequest",
+    "verifiedTrustedApproval"
   ],
   "$defs": {
     "ApprovalDecision": {
@@ -30,8 +34,11 @@
     "DeviceAuthentication": {
       "type": "object",
       "properties": {
-        "issuedAt": {
-          "$ref": "#/$defs/UnixMillis"
+        "deviceId": {
+          "$ref": "#/$defs/DeviceId"
+        },
+        "keyFingerprint": {
+          "type": "string"
         },
         "signature": {
           "type": "string"
@@ -39,7 +46,8 @@
       },
       "additionalProperties": false,
       "required": [
-        "issuedAt",
+        "deviceId",
+        "keyFingerprint",
         "signature"
       ]
     },
@@ -47,39 +55,58 @@
       "description": "Identity of a user device.",
       "type": "string"
     },
-    "ResolveApprovalCommand": {
-      "description": "Optimistic version makes the first valid device response the only accepted response.",
+    "RunId": {
+      "description": "Identity of a durable Agent execution.",
+      "type": "string"
+    },
+    "TrustedApprovalChallenge": {
       "type": "object",
       "properties": {
         "approvalId": {
           "$ref": "#/$defs/ApprovalId"
         },
-        "commandId": {
+        "challengeId": {
           "$ref": "#/$defs/CommandId"
         },
         "decision": {
           "$ref": "#/$defs/ApprovalDecision"
-        },
-        "deviceId": {
-          "$ref": "#/$defs/DeviceId"
         },
         "expectedVersion": {
           "type": "integer",
           "format": "uint64",
           "minimum": 0
         },
-        "respondedAt": {
+        "expiresAt": {
           "$ref": "#/$defs/UnixMillis"
+        },
+        "issuedAt": {
+          "$ref": "#/$defs/UnixMillis"
+        },
+        "policyRevision": {
+          "type": "string"
+        },
+        "runId": {
+          "$ref": "#/$defs/RunId"
+        },
+        "toolRequestDigest": {
+          "type": "string"
+        },
+        "workspaceId": {
+          "$ref": "#/$defs/WorkspaceId"
         }
       },
       "additionalProperties": false,
       "required": [
-        "commandId",
+        "challengeId",
         "approvalId",
         "expectedVersion",
-        "deviceId",
+        "workspaceId",
+        "runId",
+        "toolRequestDigest",
+        "policyRevision",
         "decision",
-        "respondedAt"
+        "issuedAt",
+        "expiresAt"
       ]
     },
     "TrustedApprovalRequest": {
@@ -88,17 +115,13 @@
         "authentication": {
           "$ref": "#/$defs/DeviceAuthentication"
         },
-        "command": {
-          "$ref": "#/$defs/ResolveApprovalCommand"
-        },
-        "workspaceId": {
-          "$ref": "#/$defs/WorkspaceId"
+        "challenge": {
+          "$ref": "#/$defs/TrustedApprovalChallenge"
         }
       },
       "additionalProperties": false,
       "required": [
-        "workspaceId",
-        "command",
+        "challenge",
         "authentication"
       ]
     },
@@ -106,6 +129,42 @@
       "description": "Milliseconds since the Unix epoch.",
       "type": "integer",
       "format": "int64"
+    },
+    "VerifiedTrustedApproval": {
+      "type": "object",
+      "properties": {
+        "authorizationRevision": {
+          "type": "string"
+        },
+        "challenge": {
+          "$ref": "#/$defs/TrustedApprovalChallenge"
+        },
+        "deviceId": {
+          "$ref": "#/$defs/DeviceId"
+        },
+        "keyFingerprint": {
+          "type": "string"
+        },
+        "tenantId": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "verifiedAt": {
+          "$ref": "#/$defs/UnixMillis"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "challenge",
+        "tenantId",
+        "userId",
+        "deviceId",
+        "authorizationRevision",
+        "keyFingerprint",
+        "verifiedAt"
+      ]
     },
     "WorkspaceId": {
       "description": "Stable identity of a logical code workspace inside a user Runtime.",

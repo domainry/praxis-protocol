@@ -41,6 +41,11 @@ string_id!(CommandId, "Idempotency identity of a lifecycle command.");
 string_id!(LeaseId, "Identity of a Runtime writer lease.");
 string_id!(DeviceId, "Identity of a user device.");
 string_id!(EventId, "Globally unique identity of an event.");
+string_id!(MessageId, "Stable identity of one user or Agent message.");
+string_id!(
+    UsageObservationId,
+    "Idempotency identity of one External Agent usage observation."
+);
 string_id!(
     RepositoryBindingId,
     "Identity of a Control-owned repository binding."
@@ -63,6 +68,12 @@ string_id!(
 #[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
 #[serde(transparent)]
 pub struct EventSequence(pub u64);
+
+/// Monotonic sequence within one Workspace External Agent usage observation log.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[cfg_attr(feature = "codegen", derive(schemars::JsonSchema, ts_rs::TS))]
+#[serde(transparent)]
+pub struct UsageObservationSequence(pub u64);
 
 /// Milliseconds since the Unix epoch.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]

@@ -42,6 +42,7 @@ impl fmt::Debug for RelayNodeTunnelAccess {
 pub struct RelayClientProxyAccess {
     pub endpoint: String,
     pub connection_ticket: String,
+    pub frame_key: String,
     pub expires_at: UnixMillis,
     pub scope: RelayRouteScope,
 }
@@ -52,6 +53,7 @@ impl fmt::Debug for RelayClientProxyAccess {
             .debug_struct("RelayClientProxyAccess")
             .field("endpoint", &self.endpoint)
             .field("connection_ticket", &"[redacted]")
+            .field("frame_key", &"[redacted]")
             .field("expires_at", &self.expires_at)
             .field("scope", &self.scope)
             .finish()
@@ -153,11 +155,13 @@ mod tests {
         let client = RelayClientProxyAccess {
             endpoint: "https://relay.example.com/client".to_owned(),
             connection_ticket: "client-secret-ticket".to_owned(),
+            frame_key: "client-secret-frame-key".to_owned(),
             expires_at: UnixMillis(1_800_000_000_000),
             scope: scope(),
         };
         assert!(!format!("{node:?}").contains("node-secret-ticket"));
         assert!(!format!("{client:?}").contains("client-secret-ticket"));
+        assert!(!format!("{client:?}").contains("client-secret-frame-key"));
     }
 
     #[test]
@@ -165,6 +169,7 @@ mod tests {
         let value = serde_json::json!({
             "endpoint": "https://relay.example.com/client",
             "connectionTicket": "ticket",
+            "frameKey": "frame-key",
             "expiresAt": 1_800_000_000_000_i64,
             "scope": {
                 "tenantId": "tenant-a",
