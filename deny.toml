@@ -1,4 +1,4 @@
 [advisories]
 yanked = "deny"
-unmaintained = "deny"
-unsound = "deny"
+unmaintained = "all"
+unsound = "all"
