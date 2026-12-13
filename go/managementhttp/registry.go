@@ -152,12 +152,12 @@ func (registry *Registry) ServeHTTP(response http.ResponseWriter, request *http.
 		registry.preflight(response, request)
 		return
 	}
-	handler, pattern := registry.mux.Handler(request)
+	_, pattern := registry.mux.Handler(request)
 	if pattern == "" {
 		registry.rejectRequest(response, request, unknownPolicy(), Rejection{Status: http.StatusNotFound, Code: CodeRouteNotFound})
 		return
 	}
-	handler.ServeHTTP(response, request)
+	registry.mux.ServeHTTP(response, request)
 }
 
 func PolicyFromContext(ctx context.Context) (protocol.ManagementEndpointSecurityPolicy, bool) {
