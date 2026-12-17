@@ -327,32 +327,37 @@ type RuntimeObservation struct {
 }
 
 type CreateRuntimeCommand struct {
-	CommandID CommandID    `json:"commandId"`
-	Spec      RuntimeSpec  `json:"spec"`
-	Lease     RuntimeLease `json:"lease"`
+	CommandID   CommandID    `json:"commandId"`
+	Spec        RuntimeSpec  `json:"spec"`
+	Lease       RuntimeLease `json:"lease"`
+	Traceparent string       `json:"traceparent,omitempty"`
 }
 
 type StartRuntimeCommand struct {
-	CommandID CommandID                `json:"commandId"`
-	Lease     RuntimeLease             `json:"lease"`
-	Identity  RuntimeIdentityBootstrap `json:"identity"`
+	CommandID   CommandID                `json:"commandId"`
+	Lease       RuntimeLease             `json:"lease"`
+	Identity    RuntimeIdentityBootstrap `json:"identity"`
+	Traceparent string                   `json:"traceparent,omitempty"`
 }
 
 type StopRuntimeCommand struct {
-	CommandID CommandID    `json:"commandId"`
-	Lease     RuntimeLease `json:"lease"`
-	Reason    string       `json:"reason"`
-	Sleep     bool         `json:"sleep"`
+	CommandID   CommandID    `json:"commandId"`
+	Lease       RuntimeLease `json:"lease"`
+	Reason      string       `json:"reason"`
+	Sleep       bool         `json:"sleep"`
+	Traceparent string       `json:"traceparent,omitempty"`
 }
 
 type DeleteRuntimeCommand struct {
-	CommandID CommandID    `json:"commandId"`
-	Lease     RuntimeLease `json:"lease"`
+	CommandID   CommandID    `json:"commandId"`
+	Lease       RuntimeLease `json:"lease"`
+	Traceparent string       `json:"traceparent,omitempty"`
 }
 
 type InspectRuntimeCommand struct {
-	CommandID CommandID `json:"commandId"`
-	RuntimeID RuntimeID `json:"runtimeId"`
+	CommandID   CommandID `json:"commandId"`
+	RuntimeID   RuntimeID `json:"runtimeId"`
+	Traceparent string    `json:"traceparent,omitempty"`
 }
 
 type RuntimeLifecycleCommand struct {
@@ -369,8 +374,9 @@ func NewStartRuntimeCommand(value StartRuntimeCommand) RuntimeLifecycleCommand {
 }
 
 type RenewRuntimeLeaseCommand struct {
-	CommandID CommandID    `json:"commandId"`
-	Lease     RuntimeLease `json:"lease"`
+	CommandID   CommandID    `json:"commandId"`
+	Lease       RuntimeLease `json:"lease"`
+	Traceparent string       `json:"traceparent,omitempty"`
 }
 
 func NewRenewRuntimeLeaseCommand(value RenewRuntimeLeaseCommand) RuntimeLifecycleCommand {

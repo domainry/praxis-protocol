@@ -459,6 +459,8 @@ pub struct CreateRuntimeCommand {
     pub command_id: CommandId,
     pub spec: RuntimeSpec,
     pub lease: RuntimeLease,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub traceparent: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -468,6 +470,8 @@ pub struct StartRuntimeCommand {
     pub command_id: CommandId,
     pub lease: RuntimeLease,
     pub identity: RuntimeIdentityBootstrap,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub traceparent: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -476,6 +480,8 @@ pub struct StartRuntimeCommand {
 pub struct RenewRuntimeLeaseCommand {
     pub command_id: CommandId,
     pub lease: RuntimeLease,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub traceparent: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -488,6 +494,8 @@ pub struct StopRuntimeCommand {
     #[serde(default)]
     #[cfg_attr(feature = "codegen", schemars(default))]
     pub sleep: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub traceparent: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -496,6 +504,8 @@ pub struct StopRuntimeCommand {
 pub struct DeleteRuntimeCommand {
     pub command_id: CommandId,
     pub lease: RuntimeLease,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub traceparent: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -504,6 +514,8 @@ pub struct DeleteRuntimeCommand {
 pub struct InspectRuntimeCommand {
     pub command_id: CommandId,
     pub runtime_id: RuntimeId,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub traceparent: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
