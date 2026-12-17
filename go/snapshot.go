@@ -106,21 +106,24 @@ type SnapshotCommand struct {
 }
 
 type CreateSnapshotCommand struct {
-	CommandID  CommandID                `json:"commandId"`
-	SnapshotID SnapshotID               `json:"snapshotId"`
-	Lease      RuntimeLease             `json:"lease"`
-	Checkpoint SafeCheckpoint           `json:"checkpoint"`
-	Upload     ArtifactUploadCapability `json:"upload"`
+	CommandID   CommandID                `json:"commandId"`
+	SnapshotID  SnapshotID               `json:"snapshotId"`
+	Lease       RuntimeLease             `json:"lease"`
+	Checkpoint  SafeCheckpoint           `json:"checkpoint"`
+	Upload      ArtifactUploadCapability `json:"upload"`
+	Traceparent string                   `json:"traceparent,omitempty"`
 }
 
 type DeleteSnapshotCommand struct {
-	CommandID  CommandID  `json:"commandId"`
-	SnapshotID SnapshotID `json:"snapshotId"`
+	CommandID   CommandID  `json:"commandId"`
+	SnapshotID  SnapshotID `json:"snapshotId"`
+	Traceparent string     `json:"traceparent,omitempty"`
 }
 
 type InspectSnapshotCommand struct {
-	CommandID  CommandID  `json:"commandId"`
-	SnapshotID SnapshotID `json:"snapshotId"`
+	CommandID   CommandID  `json:"commandId"`
+	SnapshotID  SnapshotID `json:"snapshotId"`
+	Traceparent string     `json:"traceparent,omitempty"`
 }
 
 func NewCreateSnapshotCommand(value CreateSnapshotCommand) SnapshotCommand {

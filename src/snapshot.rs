@@ -148,6 +148,8 @@ pub struct CreateSnapshotCommand {
     pub lease: RuntimeLease,
     pub checkpoint: SafeCheckpoint,
     pub upload: ArtifactUploadCapability,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub traceparent: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -156,6 +158,8 @@ pub struct CreateSnapshotCommand {
 pub struct DeleteSnapshotCommand {
     pub command_id: CommandId,
     pub snapshot_id: SnapshotId,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub traceparent: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -164,6 +168,8 @@ pub struct DeleteSnapshotCommand {
 pub struct InspectSnapshotCommand {
     pub command_id: CommandId,
     pub snapshot_id: SnapshotId,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub traceparent: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
