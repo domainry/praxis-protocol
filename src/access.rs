@@ -161,7 +161,10 @@ pub fn workspace_request_allowed(
         ["sessions"] => matches!(method, "GET" | "POST"),
         ["sessions", session] => method == "GET" && valid_identifier_value(session),
         ["sessions", session, "revision"] => method == "GET" && valid_identifier_value(session),
-        ["sessions", session, "runs"] => method == "POST" && valid_identifier_value(session),
+        ["coding-agent", "models"] => method == "GET",
+        ["sessions", session, "model" | "runs"] => {
+            method == "POST" && valid_identifier_value(session)
+        }
         ["sessions", session, "runs", run] => {
             method == "GET" && valid_identifier_value(session) && valid_identifier_value(run)
         }
@@ -373,6 +376,23 @@ mod tests {
             "POST",
             "/praxis/v1/workspaces/workspace-a/sessions/session-a/runs"
         ));
+        for (method, path) in [
+            ("GET", "coding-agent/models"),
+            ("POST", "sessions/session-a/model"),
+        ] {
+            let url = format!("/praxis/v1/workspaces/workspace-a/{path}");
+            assert!(workspace_request_allowed(&verified, method, &url));
+            assert!(!workspace_request_allowed(
+                &verified,
+                if method == "GET" { "POST" } else { "GET" },
+                &url
+            ));
+            assert!(!workspace_request_allowed(
+                &verified,
+                method,
+                &url.replace("workspace-a", "workspace-b")
+            ));
+        }
         for (method, path) in [
             ("GET", "/praxis/v1/workspaces/workspace-b/sessions"),
             ("POST", "/praxis/v1/runtime/workspaces/command"),

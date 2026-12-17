@@ -121,7 +121,9 @@ func WorkspaceRequestAllowed(access VerifiedWorkspaceAccess, method, requestPath
 		return method == "GET" && validAccessIdentifier(route[1])
 	case len(route) == 3 && route[0] == "sessions" && route[2] == "revision":
 		return method == "GET" && validAccessIdentifier(route[1])
-	case len(route) == 3 && route[0] == "sessions" && route[2] == "runs":
+	case len(route) == 2 && route[0] == "coding-agent" && route[1] == "models":
+		return method == "GET"
+	case len(route) == 3 && route[0] == "sessions" && (route[2] == "runs" || route[2] == "model"):
 		return method == "POST" && validAccessIdentifier(route[1])
 	case len(route) == 4 && route[0] == "sessions" && route[2] == "runs":
 		return method == "GET" && validAccessIdentifier(route[1]) && validAccessIdentifier(route[3])

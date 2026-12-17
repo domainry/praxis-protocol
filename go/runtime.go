@@ -175,7 +175,10 @@ func (value RuntimeBootstrap) GoString() string { return value.String() }
 
 type RuntimeDriverKind string
 
-const RuntimeDriverDocker RuntimeDriverKind = "docker"
+const (
+	RuntimeDriverDocker RuntimeDriverKind = "docker"
+	RuntimeDriverPodman RuntimeDriverKind = "podman"
+)
 
 type OCIImage struct {
 	Reference string `json:"reference"`

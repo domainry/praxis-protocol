@@ -30,6 +30,12 @@ func TestWorkspaceAccessIsAttenuatedAndRouteBound(t *testing.T) {
 	if !WorkspaceRequestAllowed(verified, "POST", "/praxis/v1/workspaces/workspace-a/sessions/session-a/runs") {
 		t.Fatal("rejected an allowed Workspace request")
 	}
+	for _, route := range [][3]string{{"GET", "POST", "coding-agent/models"}, {"POST", "GET", "sessions/session-a/model"}} {
+		path := "/praxis/v1/workspaces/workspace-a/" + route[2]
+		if !WorkspaceRequestAllowed(verified, route[0], path) || WorkspaceRequestAllowed(verified, route[1], path) || WorkspaceRequestAllowed(verified, route[0], "/praxis/v1/workspaces/workspace-b/"+route[2]) {
+			t.Fatal(path)
+		}
+	}
 	for _, request := range [][2]string{
 		{"GET", "/praxis/v1/workspaces/workspace-b/sessions"},
 		{"POST", "/praxis/v1/runtime/workspaces/command"},

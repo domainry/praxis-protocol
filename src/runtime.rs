@@ -196,6 +196,7 @@ impl fmt::Debug for RuntimeBootstrap {
 #[serde(rename_all = "snake_case")]
 pub enum RuntimeDriverKind {
     Docker,
+    Podman,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
